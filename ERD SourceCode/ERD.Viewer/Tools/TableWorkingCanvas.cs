@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using WPF.Tools.Exstention;
 using WPF.Tools.Functions;
 
@@ -1309,7 +1310,7 @@ namespace ERD.Viewer.Tools
             {
                 #region PARENT IS BOTTOM OF CHILD
 
-                childPoint.Y += childTable.DesiredSize.Height;
+                childPoint.Y += childTable.AnchorHeight;
 
                 double parentWidthCentre = parentPoint.X + (parentTable.DesiredSize.Width / anchorStartOffset);
 
@@ -1336,7 +1337,7 @@ namespace ERD.Viewer.Tools
             {
                 #region PARENT IS TOP OF CHILD
 
-                parentPoint.Y += parentTable.DesiredSize.Height;
+                parentPoint.Y += parentTable.AnchorHeight;
 
                 double parentWidthCentre = parentPoint.X + (parentTable.DesiredSize.Width / anchorStartOffset);
 

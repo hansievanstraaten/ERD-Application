@@ -1,0 +1,8 @@
+Release notes: 2.2.0.8
+*********************
+- 
+
+Minor bugs and fixes:
+*********************:
+- Correct bottom docking for relations after table was moved. The offset caused the docking to leave a gap between the last column and the relation line.
+- Correct the bug that caused selected (Red) lines to redraw as blue lines after the table was moved

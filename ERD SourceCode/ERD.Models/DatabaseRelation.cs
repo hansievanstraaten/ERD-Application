@@ -106,7 +106,7 @@ namespace ERD.Models
 
                 this.linePath = new Path[2];
 
-                this.linePath[0] = new Path(); // { Name = $"LINE_{Guid.NewGuid().ToString().Replace("-", "_")}" };
+                this.linePath[0] = new Path();
 
                 this.linePath[0].StrokeThickness = 2;
 
@@ -118,13 +118,13 @@ namespace ERD.Models
 
                 this.linePath[0].SnapsToDevicePixels = true;
 
-                this.linePath[0].Stroke = this.LineColourBrush;
+                this.linePath[0].Stroke = this.isSelected ? Brushes.Red : this.LineColourBrush;
 
                 this.linePath[0].Data = pathLine;
 
                 this.linePath[0].Name = $"A_{this.RelationshipName}";
 
-                this.linePath[1] = new Path(); // { Name = $"LINE_{Guid.NewGuid().ToString().Replace("-", "_")}" };
+                this.linePath[1] = new Path();
 
                 this.linePath[1].StrokeThickness = 5;
 

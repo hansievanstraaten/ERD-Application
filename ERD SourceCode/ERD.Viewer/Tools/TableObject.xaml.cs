@@ -188,6 +188,14 @@ namespace ERD.Viewer.Tools
                 this.ColumnRelationModel.Add(dictionaryKey, relation);
             }
         }
+        
+        public double AnchorHeight
+        {
+            get
+            {
+                return this.uxTableDataGrid.ActualHeight + this.uxTableName.ActualHeight;
+            }
+        }
 
         private void TableName_StartStopDrag(object sender, MouseButtonEventArgs e)
         {

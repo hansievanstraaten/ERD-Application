@@ -12,7 +12,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Shapes;
-using System.Windows.Threading;
 using WPF.Tools.Exstention;
 using WPF.Tools.Functions;
 
@@ -602,19 +601,20 @@ namespace ERD.Viewer.Tools
 
             // Build the original route, but include the two lead-out points.
             List<Point> originalRoute = new List<Point>();
+            Point[] passThru = existingPoints.Take(2).ToArray();
 
             originalRoute.Add(start);
             originalRoute.Add(parentLeadOut);
-            originalRoute.AddRange(existingPoints.Take(2));
+            originalRoute.AddRange(passThru);
             originalRoute.Add(childLeadOut);
             originalRoute.Add(end);
 
             // If the route is clear, do NOT invoke A*.
             if (!this.RouteIntersectsObstacles(originalRoute, this.GetTableObstacles(parentTable, childTable)))
             {
-                return new Point[] { parentLeadOut }
+                return new Point[] { parentLeadOut.Y > passThru[0].Y ? new Point(parentLeadOut.X, passThru[0].Y) : parentLeadOut }
                     .Concat(existingPoints.Take(2))
-                    .Concat(new Point[] { childLeadOut })
+                    .Concat(new Point[] { childLeadOut.Y > passThru[1].Y ? new Point(childLeadOut.X, passThru[1].Y) : childLeadOut })
                     .Concat(crowFootPoints)
                     .ToArray();
             }

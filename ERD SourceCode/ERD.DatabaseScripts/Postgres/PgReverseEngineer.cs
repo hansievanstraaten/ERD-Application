@@ -9,6 +9,7 @@
 // 3. Replace the existing ParseSqlDbType implementation with the Postgres-aware one.
 // 4. Keep all other class behavior intact to avoid affecting external callers.
 
+using ERD.Base;
 using ERD.Common;
 using ERD.DatabaseScripts;
 using ERD.DatabaseScripts.Engineering;
@@ -226,11 +227,18 @@ namespace ERD.DatabaseScripts.Postgres
                 Precision = item.Element("PRECISION").Value.ToInt32(),
                 Scale = item.Element("SCALE").Value.ToInt32(),
                 //IsForeignkey = !item.Element("PRIMARY_TABLE").Value.IsNullEmptyOrWhiteSpace(),
-                SqlDataType = this.ParseSqlDbType(item.Element("DATA_TYPE").Value),
+                IsIndexed = item.Element("IS_INDEXED").Value.ToBool(),
+                IndexName = item.Element("INDEX_NAME").Value,
+                SqlDataType = DatatypeParser.ParseSqlDbType(DatabaseTypeEnum.POSTGRES, item.Element("DATA_TYPE").Value),
                 InPrimaryKey = primaryKey.Descendants().Any(d => d.Value == "PRIMARY KEY"),
                 Column_Id = item.Element("COLUMN_ID").Value.ToInt32(),
                 OriginalPosition = originalPosistion.IsNullEmptyOrWhiteSpace() ? 0 : originalPosistion.ToInt32()
             };
+
+            if (column.InPrimaryKey == false && column.IsIndexed)
+            {
+
+            }
 
             List<XElement> constraints = columnGroupItem.Value
                 .Where(fk => string.IsNullOrWhiteSpace(fk.Element("FK_CONSTRAINT_NAME").Value) == false)
@@ -385,5 +393,6 @@ namespace ERD.DatabaseScripts.Postgres
                     return SqlDbType.VarChar;
             }
         }
+    
     }
 }

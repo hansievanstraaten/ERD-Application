@@ -100,7 +100,12 @@ namespace ERD.DatabaseScripts
                            "    [FK].[NAME] AS [FK_CONSTRAINT_NAME]," +
                            "    [INF_COL].[DATA_TYPE]," +
                            "    [COL].[COLUMN_ID]," +
-                           "    [FK_COLS].[CONSTRAINT_COLUMN_ID] AS [ORDINAL_POSITION]" +
+                           "    [FK_COLS].[CONSTRAINT_COLUMN_ID] AS [ORDINAL_POSITION]," +
+                           "    [IDX].[NAME] AS [INDEX_NAME]," +
+                           "    CASE WHEN [IDX].[INDEX_ID] IS NOT NULL" +
+                           "        THEN CAST(1 AS BIT)" +
+                           "        ELSE CAST(0 AS BIT)" +
+                           "    END AS [IS_INDEXED]" +
                            " FROM [SYS].[TABLES] TAB" +
                            "    INNER JOIN [SYS].[COLUMNS] COL ON [COL].[OBJECT_ID] = [TAB].[OBJECT_ID]" +
                            "    LEFT OUTER JOIN [SYS].[FOREIGN_KEY_COLUMNS] FK_COLS ON [FK_COLS].[PARENT_OBJECT_ID] = [TAB].[OBJECT_ID] AND [FK_COLS].[PARENT_COLUMN_ID] = [COL].[COLUMN_ID]" +
@@ -108,6 +113,8 @@ namespace ERD.DatabaseScripts
                            "    LEFT OUTER JOIN [SYS].[TABLES] PK_TAB   ON [PK_TAB].[OBJECT_ID] = [FK_COLS].[REFERENCED_OBJECT_ID]" +
                            "    LEFT OUTER JOIN [SYS].[COLUMNS] PK_COL  ON [PK_COL].[COLUMN_ID] = [FK_COLS].[REFERENCED_COLUMN_ID] AND [PK_COL].[OBJECT_ID] = [FK_COLS].[REFERENCED_OBJECT_ID]" +
                            "    LEFT OUTER JOIN [INFORMATION_SCHEMA].[COLUMNS] INF_COL ON [INF_COL].[TABLE_NAME] = [TAB].[NAME] AND [INF_COL].[COLUMN_NAME] = [COL].[NAME]" +
+                           "    LEFT OUTER JOIN [SYS].[INDEX_COLUMNS] IDX_COL ON IDX_COL.[OBJECT_ID] = TAB.[OBJECT_ID] AND IDX_COL.[COLUMN_ID] = COL.[COLUMN_ID] AND IDX_COL.[KEY_ORDINAL] > 0" +
+                           "    LEFT OUTER JOIN [SYS].[INDEXES] IDX ON IDX.[OBJECT_ID] = IDX_COL.[OBJECT_ID] AND IDX.[INDEX_ID] = IDX_COL.[INDEX_ID] AND IDX.[IS_DISABLED] = 0 AND IDX.[IS_HYPOTHETICAL] = 0 AND IDX.[INDEX_ID] > 0" +
                            " WHERE [TAB].[NAME] = '{0}'" +
                            "  AND SCHEMA_NAME([TAB].[SCHEMA_ID]) = '{1}'" +
                            " ORDER BY [COL].[COLUMN_ID], [FK_COLS].[CONSTRAINT_COLUMN_ID]";
@@ -129,7 +136,12 @@ namespace ERD.DatabaseScripts
                            "    [FK].[NAME] AS [FK_CONSTRAINT_NAME]," +
                            "    [INF_COL].[DATA_TYPE]," +
                            "    [COL].[COLUMN_ID]," +
-                           "    [FK_COLS].[CONSTRAINT_COLUMN_ID] AS [ORDINAL_POSITION]" +
+                           "    [FK_COLS].[CONSTRAINT_COLUMN_ID] AS [ORDINAL_POSITION]," +
+                           "    [IDX].[NAME] AS [INDEX_NAME]," +
+                           "    CASE WHEN [IDX].[INDEX_ID] IS NOT NULL" +
+                           "        THEN CAST(1 AS BIT)" +
+                           "        ELSE CAST(0 AS BIT)" +
+                           "    END AS [IS_INDEXED]" +
                            " FROM [SYS].[TABLES] TAB" +
                            "    INNER JOIN [SYS].[COLUMNS] COL ON [COL].[OBJECT_ID] = [TAB].[OBJECT_ID]" +
                            "    LEFT OUTER JOIN [SYS].[FOREIGN_KEY_COLUMNS] FK_COLS ON [FK_COLS].[PARENT_OBJECT_ID] = [TAB].[OBJECT_ID] AND [FK_COLS].[PARENT_COLUMN_ID] = [COL].[COLUMN_ID]" +
@@ -137,6 +149,8 @@ namespace ERD.DatabaseScripts
                            "    LEFT OUTER JOIN [SYS].[TABLES] PK_TAB   ON [PK_TAB].[OBJECT_ID] = [FK_COLS].[REFERENCED_OBJECT_ID]" +
                            "    LEFT OUTER JOIN [SYS].[COLUMNS] PK_COL  ON [PK_COL].[COLUMN_ID] = [FK_COLS].[REFERENCED_COLUMN_ID] AND [PK_COL].[OBJECT_ID] = [FK_COLS].[REFERENCED_OBJECT_ID]" +
                            "    LEFT OUTER JOIN [INFORMATION_SCHEMA].[COLUMNS] INF_COL ON [INF_COL].[TABLE_NAME] = [TAB].[NAME] AND [INF_COL].[COLUMN_NAME] = [COL].[NAME]" +
+                           "    LEFT OUTER JOIN [SYS].[INDEX_COLUMNS] IDX_COL ON IDX_COL.[OBJECT_ID] = TAB.[OBJECT_ID] AND IDX_COL.[COLUMN_ID] = COL.[COLUMN_ID] AND IDX_COL.[KEY_ORDINAL] > 0" +
+                           "    LEFT OUTER JOIN [SYS].[INDEXES] IDX ON IDX.[OBJECT_ID] = IDX_COL.[OBJECT_ID] AND IDX.[INDEX_ID] = IDX_COL.[INDEX_ID] AND IDX.[IS_DISABLED] = 0 AND IDX.[IS_HYPOTHETICAL] = 0 AND IDX.[INDEX_ID] > 0" +
                            " WHERE [TAB].[NAME] IN ({0})" +
                            " ORDER BY SCHEMA_NAME([TAB].[SCHEMA_ID]) + '.' + [TAB].[NAME]," +
                            " [COL].[COLUMN_ID]," +

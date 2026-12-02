@@ -19,19 +19,45 @@
         <CommonControls:LableItem x:Name="uxTableName" Grid.Row="0" Background="LightGray" DisplayUnderscore="True" />
 
         <DataGridObjects:ViSoDataGrid  x:Name="uxTableDataGrid" Grid.Row="1" ItemsSource="{Binding Table.Columns}" SelectedItem="{Binding SelectedColumn}" 
-              AutoGenerateColumns="False" 
-              CanUserSortColumns="False" 
-              CanUserReorderColumns="False"
-              CanUserAddRows="True">
+                                       AutoGenerateColumns="False" 
+                                       CanUserSortColumns="False" 
+                                       CanUserReorderColumns="False"
+                                       CanUserAddRows="True"
+                                       CanUserResizeColumns="False"
+                                       CanUserResizeRows="False">
             <DataGrid.Columns>
 
                 <DataGridTextColumn Header="PK" Binding="{Binding KeyColumn}" IsReadOnly="True" />
 
                 <DataGridTextColumn Header="FK" Binding="{Binding ForeignKeyColumnValue}" IsReadOnly="True" />
 
-                <DataGridTextColumn Header="Column Name" Binding="{Binding ColumnName}" IsReadOnly="True" />
+                <DataGridTextColumn Header="Column Name" Binding="{Binding ColumnName}" IsReadOnly="True">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="{x:Type TextBlock}">
+                            <Setter Property="Foreground" Value="Black"/>
 
-                <DataGridTextColumn Header="Data Type" Binding="{Binding DataType}" IsReadOnly="True" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsIndexed}" Value="True">
+                                    <Setter Property="Foreground" Value="Firebrick"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <DataGridTextColumn Header="Data Type" Binding="{Binding DataType}" IsReadOnly="True">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="{x:Type TextBlock}">
+                            <Setter Property="Foreground" Value="Black"/>
+
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsIndexed}" Value="True">
+                                    <Setter Property="Foreground" Value="Firebrick"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
 
                 <DataGridCheckBoxColumn Header="Allow Null" Binding="{Binding AllowNulls}" IsReadOnly="True" />
 

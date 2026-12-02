@@ -48,6 +48,12 @@ namespace ERD.DatabaseScripts
             return scripting.BuildColumnAlter(tableName, column);
         }
 
+        public static string BuildColumnIndexing(TableModel table)
+        {
+            IScripting scriptor = Scripting.CreateClass();
+            return scriptor.BuildColumnIndexing(table);
+        }
+
         public static string BuildForeignKey(TableModel table)
         {
             IScripting scriptor = Scripting.CreateClass();
@@ -69,6 +75,13 @@ namespace ERD.DatabaseScripts
             IScripting scriptor = Scripting.CreateClass();
 
             return scriptor.DropTable(table);
+        }
+
+        public static string DropColumnIndex(string indexName, string tableName)
+        {
+            IScripting scriptor = Scripting.CreateClass();
+
+            return scriptor.DropColumnIndex(indexName, tableName);
         }
 
         public static string DatabaseDataType(ColumnObjectModel column)

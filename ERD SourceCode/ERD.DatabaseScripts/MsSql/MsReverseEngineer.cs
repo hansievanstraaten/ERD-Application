@@ -208,6 +208,8 @@ namespace ERD.Viewer.Database.MsSql
                 Precision = item.Element("PRECISION").Value.ToInt32(),
                 Scale = item.Element("SCALE").Value.ToInt32(),
                 IsForeignkey = !item.Element("PRIMARY_TABLE").Value.IsNullEmptyOrWhiteSpace(),
+                IsIndexed = item.Element("IS_INDEXED").Value.ToBool(),
+                IndexName = item.Element("INDEX_NAME").Value,
                 SqlDataType = this.ParseSqlDbType(item.Element("DATA_TYPE").Value),
                 InPrimaryKey = primaryKey.Descendants().Any(d => d.Value == "PRIMARY KEY"),
                 Column_Id = item.Element("COLUMN_ID").Value.ToInt32(),

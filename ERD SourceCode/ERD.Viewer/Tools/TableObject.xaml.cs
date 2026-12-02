@@ -20,6 +20,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using ViSo.Common;
+using ERD.DatabaseScripts;
 using ViSo.Dialogs.ModelViewer;
 using WPF.Tools.BaseClasses;
 using WPF.Tools.Functions;
@@ -280,6 +281,11 @@ namespace ERD.Viewer.Tools
             this.ShowEditColumn();
         }
 
+        private void MenuIndexColumn_Clicked(object sender, RoutedEventArgs e)
+        {
+            this.SelectedColumn.IsIndexed = !this.SelectedColumn.IsIndexed;
+        }
+
         private void MenuEditColumnDelete_Clicked(object sender, RoutedEventArgs e)
         {
             string message = $"You are about to drop Column {this.SelectedColumn.ColumnName} with the next Forward Engineering Build. Are you sure you would like to continue?";
@@ -483,7 +489,7 @@ namespace ERD.Viewer.Tools
             #region VIEW & EXPORT DATA SETUP
 
             this.uxTableName.ContextMenu = new ContextMenu();
-            
+
             MenuItem viewData = new MenuItem {Header = "View Data"};
 
             MenuItem exportData = new MenuItem { Header = "Export Data" };
@@ -551,8 +557,7 @@ namespace ERD.Viewer.Tools
             }
 
             #endregion
-
-            
+                        
             MenuItem editHeader = new MenuItem { Header = "Edit Table Header" };
 
             MenuItem viewDbScript = new MenuItem {Header = "View Database Script"};
@@ -565,7 +570,7 @@ namespace ERD.Viewer.Tools
 
             MenuItem dropTable = new MenuItem {Header = "Drop Table"};
 
-            
+
             editHeader.Click += this.EditHeader_Cliked;
 
             viewDbScript.Click += this.ViewDataBaseScript_Clicked;
@@ -611,6 +616,8 @@ namespace ERD.Viewer.Tools
 
             MenuItem editColumn = new MenuItem {Header = "Edit Column"};
 
+            MenuItem indexColumn = new MenuItem { Header = "Index Column" };
+
             Separator separator2 = new Separator();
 
             MenuItem deleteColumn = new MenuItem {Header = "Delete Column"};
@@ -621,13 +628,31 @@ namespace ERD.Viewer.Tools
 
             editColumn.Click += this.MenuEditColumn_Clicked;
 
+            indexColumn.Click += this.MenuIndexColumn_Clicked;
+
             deleteColumn.Click += this.MenuEditColumnDelete_Clicked;
+
+            this.uxTableDataGrid.ContextMenuOpening += (s, e) =>
+            {
+                bool canIndex = DatatypeParser.CanIndex(this.SelectedColumn.SqlDataType);
+
+                if (canIndex && this.SelectedColumn.InPrimaryKey)
+                {
+                    canIndex = false;
+                }
+
+                indexColumn.IsEnabled = canIndex;
+                indexColumn.Visibility = canIndex ? Visibility.Visible : Visibility.Collapsed;
+                indexColumn.Header = canIndex ? this.SelectedColumn.IsIndexed ? "Remove Index Column" : "Index Column" : "Index Column";
+            };
 
             this.uxTableDataGrid.ContextMenu.Items.Add(columnUssage);
 
             this.uxTableDataGrid.ContextMenu.Items.Add(addColumn);
 
             this.uxTableDataGrid.ContextMenu.Items.Add(editColumn);
+            
+            this.uxTableDataGrid.ContextMenu.Items.Add(indexColumn);
 
             this.uxTableDataGrid.ContextMenu.Items.Add(separator2);
 

@@ -129,6 +129,8 @@ namespace ERD.DatabaseScripts.Compare
                             ObjectType = ObjectTypeEnum.Column,
                             ObjectAction = ObjectActionEnum.DropFromDatabase
                         });
+
+                        continue;
                     }
                     else if (databaseColumn.DataType != canvasColummn.DataType)
                     {
@@ -138,6 +140,18 @@ namespace ERD.DatabaseScripts.Compare
                             ObjectName = canvasColummn.ColumnName,
                             Message = $"Data Type differs; Database Data Type {databaseColumn.DataType}; ERD Model Data Type{canvasColummn.DataType}.",
                             ObjectType = ObjectTypeEnum.Column,
+                            ObjectAction = ObjectActionEnum.AlterDatabase
+                        });
+                    }
+
+                    if (databaseColumn.IsIndexed != canvasColummn.IsIndexed)
+                    {
+                        this.result.Add(new CompareResultModel
+                        {
+                            TableObject = fromCanvas,
+                            ObjectName = canvasColummn.ColumnName,
+                            Message = $"Indexing differs; Database Is Indexed {databaseColumn.IsIndexed}; ERD Model Is Indexed {canvasColummn.IsIndexed}.",
+                            ObjectType = ObjectTypeEnum.ColumnIndex,
                             ObjectAction = ObjectActionEnum.AlterDatabase
                         });
                     }

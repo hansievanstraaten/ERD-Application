@@ -21,6 +21,8 @@ namespace ERD.Viewer.Database
 
         string BuildColumnAlter(string tableName, ColumnObjectModel column);
 
+        string BuildColumnIndexing(TableModel table);
+
         string BuildForeignKey(TableModel table);
 
         string DropForeignKey(string schema, string tableName, string constaintName);
@@ -28,6 +30,8 @@ namespace ERD.Viewer.Database
         string DropTable(TableModel table);
 
         string DropColumn(string schema, string tableName, string columnName);
+
+        string DropColumnIndex(string indexName, string tableName);
 
         string DatabaseDataType(ColumnObjectModel column);
 

@@ -100,7 +100,9 @@ namespace ERD.DatabaseScripts.Postgres
                            "     tc.constraint_name AS \"FK_CONSTRAINT_NAME\", " +
                            "     col.data_type AS \"DATA_TYPE\", " +
                            "     col.ordinal_position AS \"COLUMN_ID\", " +
-                           "     kcu.ordinal_position AS \"ORDINAL_POSITION\" " +
+                           "     kcu.ordinal_position AS \"ORDINAL_POSITION\", " +
+                           "     idx.indexname AS \"INDEX_NAME\", " +
+                           "     CASE WHEN idx.indexname IS NOT NULL THEN TRUE ELSE FALSE END AS \"IS_INDEXED\" " +
                            " FROM information_schema.tables tab " +
                            "     INNER JOIN information_schema.columns col ON col.table_schema = tab.table_schema AND col.table_name = tab.table_name " +
                            "     LEFT JOIN information_schema.key_column_usage kcu ON kcu.table_schema = tab.table_schema AND kcu.table_name = tab.table_name " +
@@ -112,6 +114,21 @@ namespace ERD.DatabaseScripts.Postgres
                            "     LEFT JOIN information_schema.key_column_usage pk_col ON pk_col.constraint_schema = pk_tc.constraint_schema AND pk_col.constraint_name = pk_tc.constraint_name " +
                            "         AND pk_col.ordinal_position = kcu.position_in_unique_constraint " +
                            "     LEFT JOIN information_schema.tables pk_tab ON pk_tab.table_schema = pk_col.table_schema AND pk_tab.table_name = pk_col.table_name " +
+                           "     LEFT JOIN (" +
+                           "         SELECT ns.nspname AS schemaname, tbl.relname AS tablename, idx.relname AS indexname, " +
+                           "                att.attname AS columnname " +
+                           "         FROM pg_index pi " +
+                           "             INNER JOIN pg_class tbl ON tbl.oid = pi.indrelid " +
+                           "             INNER JOIN pg_namespace ns ON ns.oid = tbl.relnamespace " +
+                           "             INNER JOIN pg_class idx ON idx.oid = pi.indexrelid " +
+                           "             CROSS JOIN LATERAL unnest(pi.indkey) WITH ORDINALITY AS key(attnum, position) " +
+                           "             INNER JOIN pg_attribute att ON att.attrelid = tbl.oid " +
+                           "                 AND att.attnum = key.attnum " +
+                           "         WHERE pi.indisvalid = TRUE " +
+                           "             AND key.position <= pi.indnkeyatts " +
+                           "     ) idx ON idx.schemaname = tab.table_schema " +
+                           "         AND idx.tablename = tab.table_name " +
+                           "         AND idx.columnname = col.column_name " +
                            " WHERE tab.table_type = 'BASE TABLE' " +
                            "     AND tab.table_name = '{0}' " +
                            "     AND tab.table_schema = '{1}' " +
@@ -136,7 +153,9 @@ namespace ERD.DatabaseScripts.Postgres
                            "     tc.constraint_name AS \"FK_CONSTRAINT_NAME\", " +
                            "     col.data_type AS \"DATA_TYPE\", " +
                            "     col.ordinal_position AS \"COLUMN_ID\", " +
-                           "     kcu.ordinal_position AS \"ORDINAL_POSITION\" " +
+                           "     kcu.ordinal_position AS \"ORDINAL_POSITION\" , " +
+                           "     idx.indexname AS \"INDEX_NAME\", " +
+                           "     CASE WHEN idx.indexname IS NOT NULL THEN TRUE ELSE FALSE END AS \"IS_INDEXED\" " +
                            " FROM information_schema.tables tab " +
                            "     INNER JOIN information_schema.columns col ON col.table_schema = tab.table_schema AND col.table_name = tab.table_name " +
                            "     LEFT JOIN information_schema.key_column_usage kcu ON kcu.table_schema = tab.table_schema AND kcu.table_name = tab.table_name " +
@@ -148,6 +167,21 @@ namespace ERD.DatabaseScripts.Postgres
                            "     LEFT JOIN information_schema.key_column_usage pk_col ON pk_col.constraint_schema = pk_tc.constraint_schema AND pk_col.constraint_name = pk_tc.constraint_name " +
                            "         AND pk_col.ordinal_position = kcu.position_in_unique_constraint " +
                            "     LEFT JOIN information_schema.tables pk_tab ON pk_tab.table_schema = pk_col.table_schema AND pk_tab.table_name = pk_col.table_name " +
+                           "     LEFT JOIN (" +
+                           "         SELECT ns.nspname AS schemaname, tbl.relname AS tablename, idx.relname AS indexname, " +
+                           "                att.attname AS columnname " +
+                           "         FROM pg_index pi " +
+                           "             INNER JOIN pg_class tbl ON tbl.oid = pi.indrelid " +
+                           "             INNER JOIN pg_namespace ns ON ns.oid = tbl.relnamespace " +
+                           "             INNER JOIN pg_class idx ON idx.oid = pi.indexrelid " +
+                           "             CROSS JOIN LATERAL unnest(pi.indkey) WITH ORDINALITY AS key(attnum, position) " +
+                           "             INNER JOIN pg_attribute att ON att.attrelid = tbl.oid " +
+                           "                 AND att.attnum = key.attnum " +
+                           "         WHERE pi.indisvalid = TRUE " +
+                           "             AND key.position <= pi.indnkeyatts " +
+                           "     ) idx ON idx.schemaname = tab.table_schema " +
+                           "         AND idx.tablename = tab.table_name " +
+                           "         AND idx.columnname = col.column_name " +
                            " WHERE tab.table_type = 'BASE TABLE' " +
                            "     AND tab.table_name IN ({0}) " +
                            " ORDER BY tab.table_schema || '.' || tab.table_name, col.ordinal_position, kcu.ordinal_position";

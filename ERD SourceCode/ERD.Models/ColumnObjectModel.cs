@@ -12,17 +12,16 @@ namespace ERD.Models
     [ModelName("Data Column")]
     public class ColumnObjectModel : ModelBase
     {
-        private string foreignKeyTable;
-        private string foreignKeyColumn;
-        private string foreignConstraintName;
-
-
+        //private string foreignKeyTable;
+        //private string foreignKeyColumn;
+        //private string foreignConstraintName;
 
         private bool inPrimaryKey;
         private bool allowNulls = true;
         private bool isForeignkey;
         private bool isIdentity;
         private bool isDeleted;
+        private bool isIndexed;
         private int maxLength;
         private int precision;
         private int scale;
@@ -31,7 +30,9 @@ namespace ERD.Models
         private string columnName;
         private string description;
         private string friendlyName;
+        private string indexName;
         private SqlDbType? sqlDataType;
+
 
         [FieldInformation("In Primary Key", Sort = 3)]
         public bool InPrimaryKey
@@ -66,7 +67,6 @@ namespace ERD.Models
             set
             {
                 base.OnPropertyChanged("IsForeignkey", ref this.isForeignkey, value);
-
                 base.OnPropertyChanged("ForeignKeyColumnValue");
             }
         }
@@ -110,6 +110,21 @@ namespace ERD.Models
                 this.isDeleted = value;
 
                 base.OnPropertyChanged("IsDeleted");
+            }
+        }
+
+        public bool IsIndexed
+        {
+            get
+            {
+                return this.isIndexed;
+            }
+
+            set
+            {
+                //this.isIndexed = value;
+
+                base.OnPropertyChanged("IsIndexed", ref this.isIndexed, value);
             }
         }
 
@@ -211,7 +226,7 @@ namespace ERD.Models
 
             }
         }
-
+                
         public string KeyColumn
         {
             get
@@ -296,17 +311,25 @@ namespace ERD.Models
         {
             get
             {
-                //if (this.friendlyName.IsNullEmptyOrWhiteSpace())
-                //{
-                //  return this.ColumnName;
-                //}
-
                 return this.friendlyName;
             }
 
             set
             {
                 base.OnPropertyChanged("FriendlyName", ref this.friendlyName, value);
+            }
+        }
+
+        public string IndexName
+        {
+            get
+            {
+                return this.indexName;
+            }
+
+            set
+            {
+                base.OnPropertyChanged("IndexName", ref this.indexName, value);
             }
         }
 

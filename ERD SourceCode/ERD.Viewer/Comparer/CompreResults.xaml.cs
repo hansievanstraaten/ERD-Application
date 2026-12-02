@@ -216,6 +216,10 @@ namespace ERD.Viewer.Comparer
 
                     return Scripting.BuildColumnAlter(model.TableName, model.TableObject.Columns.First(col => col.ColumnName == model.ObjectName));
 
+                case ObjectTypeEnum.ColumnIndex:
+
+                    return Scripting.BuildColumnIndexing(model.TableObject);
+
                 case ObjectTypeEnum.ForeignKeyConstraint:
 
                     StringBuilder foreingResult = new StringBuilder();
@@ -256,6 +260,14 @@ namespace ERD.Viewer.Comparer
                 case ObjectTypeEnum.Column:
                     return Scripting.BuildeColumnCreate(Integrity.GetTableSchema(model.TableName), model.TableName, model.TableObject.Columns.First(col => col.ColumnName == model.ObjectName));
 
+                case ObjectTypeEnum.ColumnIndex:
+                    StringBuilder columnIndex = new StringBuilder();
+
+                    columnIndex.AppendLine(Scripting.BuildeColumnCreate(Integrity.GetTableSchema(model.TableName), model.TableName, model.TableObject.Columns.First(col => col.ColumnName == model.ObjectName)));
+                    columnIndex.AppendLine(Scripting.BuildColumnIndexing(model.TableObject));
+
+                    return columnIndex.ToString();
+
                 case ObjectTypeEnum.ForeignKeyConstraint:
                     return Scripting.BuildForeignKey(model.TableObject);
 
@@ -273,6 +285,10 @@ namespace ERD.Viewer.Comparer
                 case ObjectTypeEnum.Column:
 
                     return Scripting.DropColumn(Integrity.GetTableSchema(model.TableName), model.TableName, model.ObjectName);
+
+                case ObjectTypeEnum.ColumnIndex:
+
+                    return Scripting.DropColumnIndex(model.ObjectName, model.TableName);
 
                 case ObjectTypeEnum.ForeignKeyConstraint:
 

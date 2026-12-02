@@ -2,15 +2,18 @@
 
 namespace ERD.DatabaseScripts.Compare
 {
-  public enum ObjectTypeEnum
-  {
-    [Description("Table")]
-    Table,
+    public enum ObjectTypeEnum
+    {
+        [Description("Table")]
+        Table,
 
-    [Description("Column")]
-    Column,
+        [Description("Column")]
+        Column,
 
-    [Description("Foreign Key Constraint")]
-    ForeignKeyConstraint
-  }
+        [Description("Column Index")]
+        ColumnIndex,
+
+        [Description("Foreign Key Constraint")]
+        ForeignKeyConstraint
+    }
 }

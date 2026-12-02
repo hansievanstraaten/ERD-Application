@@ -131,11 +131,11 @@ namespace ERD.DatabaseScripts.Postgres
                         else
                         {
                             // Numeric/null handling kept simple: quote everything except clearly numeric DB types
-                            if (IsNumericType(column.SqlDataType))
+                            if (DatatypeParser.IsNumericType(column.SqlDataType))
                             {
                                 result.Append(string.IsNullOrEmpty(lineItem) ? "NULL" : lineItem);
                             }
-                            else if (IsBooleanType(column.SqlDataType))
+                            else if (DatatypeParser.IsBooleanType(column.SqlDataType))
                             {
                                 bool convertedValue = string.IsNullOrEmpty(lineItem) ? false : lineItem == "1";
 
@@ -239,39 +239,6 @@ namespace ERD.DatabaseScripts.Postgres
             return sqlFileName;
         }
 
-        private static bool IsNumericType(SqlDbType? t)
-        {
-            if (!t.HasValue) return false;
-            switch (t.Value)
-            {
-                case SqlDbType.BigInt:
-                case SqlDbType.Int:
-                case SqlDbType.SmallInt:
-                case SqlDbType.TinyInt:
-                case SqlDbType.Decimal:
-                case SqlDbType.Money:
-                case SqlDbType.SmallMoney:
-                case SqlDbType.Float:
-                case SqlDbType.Real:
-                    return true;
-                case SqlDbType.Bit:
-                default:
-                    return false;
-            }
-        }
-
-        private static bool IsBooleanType(SqlDbType? t)
-        {
-            if (!t.HasValue) return false;
-            switch (t.Value)
-            {
-                case SqlDbType.Bit:
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
         public string ScriptTableCreate(TableModel table)
         {
             StringBuilder result = new StringBuilder();
@@ -293,6 +260,11 @@ namespace ERD.DatabaseScripts.Postgres
             }
 
             table.DeltedColumns = new ColumnObjectModel[] { };
+
+            foreach (ColumnObjectModel indexedColumn in table.Columns.Where(c => c.IsIndexed == false && string.IsNullOrWhiteSpace(c.IndexName) == false))
+            {
+                result.Append(this.DropColumnIndex(indexedColumn.IndexName, table.FullNamePostgreFormat()));
+            }
 
             #endregion
 
@@ -342,10 +314,11 @@ namespace ERD.DatabaseScripts.Postgres
             // Add columns if not exists and other changes
             result.AppendLine(this.BuildColumnExists(table));
 
-            // Foreign keys creation
-            //result.AppendLine(this.BuildForeignKey(table));
+            result.AppendLine();
 
-            return result.ToString(); //.Replace("\"dbo\"", "\"public\"");
+            result.Append(this.BuildColumnIndexing(table));
+
+            return result.ToString();
         }
 
         public string CreateSchema(string schemaName)
@@ -379,6 +352,15 @@ namespace ERD.DatabaseScripts.Postgres
 
             result.AppendLine($"ALTER TABLE {TableNameQualified(schema, tableName)} DROP COLUMN IF EXISTS {QuoteIdentifier(columnName)};");            
             result.AppendLine();
+
+            return result.ToString();
+        }
+
+        public string DropColumnIndex(string indexName, string tableName)
+        {
+            StringBuilder result = new StringBuilder();
+
+            result.AppendLine($"DROP INDEX IF EXISTS {QuoteIdentifier(indexName)};");
 
             return result.ToString();
         }
@@ -447,49 +429,52 @@ namespace ERD.DatabaseScripts.Postgres
             return result.ToString();
         }
 
-        //public string BuildForeignKey(TableModel table)
-        //{
-        //    StringBuilder result = new StringBuilder();
+        public string BuildColumnIndexing(TableModel table)
+        {
+            StringBuilder result = new StringBuilder();
 
-        //    // Attempt to create foreign key constraints for columns flagged as foreign keys
-        //    // Use safe existence check via pg_constraint
-        //    var constraintGroups = table.Columns
-        //        .Where(fk => fk.IsForeignkey && !fk.IsVertualRelation)
-        //        .GroupBy(fk => fk.ForeignConstraintName)
-        //        .ToDictionary(g => g.Key, g => g.ToArray());
+            List<ColumnObjectModel> indexColumns = table.Columns
+                .Where(c => c.IsIndexed && c.InPrimaryKey == false)
+                .ToList();
 
-        //    foreach (var kvp in constraintGroups)
-        //    {
-        //        string fkName = kvp.Key;
-        //        ColumnObjectModel[] cols = kvp.Value;
+            foreach (ColumnObjectModel column in indexColumns)
+            {
+                string indexName = string.IsNullOrWhiteSpace(column.IndexName) ? $"IX_{table.TableName}_{column.ColumnName}" : column.IndexName;
 
-        //        // Child columns
-        //        var childCols = string.Join(", ", cols.Select(c => QuoteIdentifier(c.ColumnName)));
-        //        // Parent table and columns (assume same parent table for group)
-        //        string parentTable = cols[0].ForeignKeyTable;
-        //        string parentCols = string.Join(", ", cols.Select(c => QuoteIdentifier(c.ForeignKeyColumn)));
+                if (indexName.Length > 63)
+                {
+                    indexName = indexName.Substring(0, 63);
+                }
 
+                column.IndexName = indexName;
 
-        //        result.AppendLine("IF NOT EXISTS(SELECT 1");
-        //        result.AppendLine("    FROM pg_constraint");
-        //        result.AppendLine($"    WHERE conname = '{fkName}'");
-        //        result.AppendLine(") THEN");
-        //        result.AppendLine($"    ALTER TABLE {table.FullNamePostgreFormat()}");
-        //        result.AppendLine($"    ADD CONSTRAINT \"{fkName}\"");
-        //        result.AppendLine("    FOREIGN KEY(\"WorkflowTypeID\")");
-        //        result.AppendLine("    REFERENCES \"public\".\"SystemWorkflowType\"(\"WorkflowTypeID\");");
-        //        result.AppendLine("  END IF;");
+                result.AppendLine("DO $$");
+                result.AppendLine("BEGIN");
+                result.AppendLine("    BEGIN");
 
+                result.AppendLine("        IF NOT EXISTS (");
+                result.AppendLine("            SELECT 1 FROM pg_indexes");
+                result.AppendLine($"            WHERE schemaname = '{table.SchemaName}'");
+                result.AppendLine($"            AND tablename = '{table.TableName}'");
+                result.AppendLine($"            AND indexname = '{indexName}'");
+                result.AppendLine("        ) THEN");
 
-        //        //result.AppendLine($"IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = '{fkName}') THEN");
-        //        //result.AppendLine($"    ALTER TABLE {table.FullNamePostgreFormat()}");
-        //        //result.AppendLine($"    ADD CONSTRAINT {QuoteIdentifier(fkName)} FOREIGN KEY ({childCols}) REFERENCES {TableNameQualified(table.SchemaName, parentTable)} ({parentCols});");
-        //        //result.AppendLine($"END IF;");
-        //        //result.AppendLine();
-        //    }
+                result.AppendLine($"            CREATE INDEX {QuoteIdentifier(indexName)}");
+                result.AppendLine($"            ON {table.FullNamePostgreFormat()}");
+                result.AppendLine($"            ({QuoteIdentifier(column.ColumnName)});");
 
-        //    return result.ToString();
-        //}
+                result.AppendLine("        END IF;");
+
+                result.AppendLine("    EXCEPTION");
+                result.AppendLine("        WHEN others THEN");
+                result.AppendLine($"            RAISE NOTICE 'Index {indexName} failed: %', SQLERRM;");
+                result.AppendLine("    END;");
+                result.AppendLine("END $$;");
+                result.AppendLine();
+            }
+
+            return result.ToString();
+        }
 
         public string BuildeColumnCreate(string schemaName, string tableName, ColumnObjectModel column)
         {
@@ -642,74 +627,6 @@ namespace ERD.DatabaseScripts.Postgres
             return result.ToString();
         }
 
-        //private string BuildPrimaryKeys(TableModel table, int keyCount, out bool haveChanges)
-        //{
-        //    // In PostgreSQL primary keys are declared inline in CREATE TABLE or via ALTER TABLE ADD CONSTRAINT
-        //    haveChanges = false;
-        //    StringBuilder result = new StringBuilder();
-
-        //    var pkCols = table.Columns.Where(pkc => pkc.InPrimaryKey).Select(c => QuoteIdentifier(c.ColumnName)).ToArray();
-
-        //    if (pkCols.Length == 0)
-        //    {
-        //        return string.Empty;
-        //    }
-
-        //    string pkName = string.IsNullOrEmpty(table.PrimaryKeyClusterConstraintName) ? $"{table.TableName}_pkey" : table.PrimaryKeyClusterConstraintName;
-
-        //    result.AppendLine($"ALTER TABLE {table.FullNamePostgreFormat()} ADD CONSTRAINT {QuoteIdentifier(pkName)} PRIMARY KEY ({string.Join(", ", pkCols)});");
-
-        //    foreach (var c in table.Columns.Where(pk => pk.InPrimaryKey))
-        //    {
-        //        if (c.HasModelChanged)
-        //        {
-        //            haveChanges = true;
-        //            break;
-        //        }
-        //    }
-
-        //    return result.ToString();
-        //}
-
-        //private string BuildDropAndCreatePrimaryKeys(TableModel table, int keyCount)
-        //{
-        //    StringBuilder result = new StringBuilder();
-
-        //    string pkName = string.IsNullOrEmpty(table.PrimaryKeyClusterConstraintName) ? $"{table.TableName}_pkey" : table.PrimaryKeyClusterConstraintName;
-
-        //    result.AppendLine($"ALTER TABLE {table.FullNamePostgreFormat()} DROP CONSTRAINT IF EXISTS {QuoteIdentifier(pkName)};");
-        //    result.AppendLine();
-
-        //    var pkCols = table.Columns.Where(pkc => pkc.InPrimaryKey).Select(c => QuoteIdentifier(c.ColumnName)).ToArray();
-
-        //    result.AppendLine($"ALTER TABLE {table.FullNamePostgreFormat()} ADD CONSTRAINT {QuoteIdentifier(pkName)} PRIMARY KEY ({string.Join(", ", pkCols)});");
-        //    result.AppendLine();
-
-        //    return result.ToString();
-        //}
-
-        //private string BuildePrimaryKeyClusterCheck(string constarintName, string tableName, string[] primaryKeyColumns)
-        //{
-        //    if (!primaryKeyColumns.HasElements())
-        //    {
-        //        return string.Empty;
-        //    }
-
-        //    StringBuilder result = new StringBuilder();
-
-        //    string pkCols = string.Join(", ", primaryKeyColumns.Select(c => QuoteIdentifier(c)));
-        //    // Check and add primary key if not exists
-        //    result.AppendLine($"DO $$");
-        //    result.AppendLine($"BEGIN");
-        //    result.AppendLine($"    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = '{constarintName}') THEN");
-        //    result.AppendLine($"        ALTER TABLE {tableName} ADD CONSTRAINT {QuoteIdentifier(constarintName)} PRIMARY KEY ({pkCols});");
-        //    result.AppendLine($"    END IF;");
-        //    result.AppendLine($"END$$;");
-        //    result.AppendLine();
-
-        //    return result.ToString();
-        //}
-
         private string ColumnDataType(ColumnObjectModel column)
         {
             if (!column.SqlDataType.HasValue)
@@ -794,16 +711,5 @@ namespace ERD.DatabaseScripts.Postgres
                     return string.Empty;
             }
         }
-
-        private string NullString(ColumnObjectModel column)
-        {
-            if (column.AllowNulls)
-            {
-                return "NULL";
-            }
-
-            return "NOT NULL";
-        }
-
     }
 }

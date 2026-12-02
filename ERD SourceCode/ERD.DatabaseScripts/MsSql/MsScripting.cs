@@ -337,6 +337,11 @@ namespace ERD.Viewer.Database.MsSql
 
             table.DeltedColumns = new ColumnObjectModel[] { };
 
+            foreach (ColumnObjectModel indexedColumn in table.Columns.Where(c => c.IsIndexed == false && string.IsNullOrWhiteSpace(c.IndexName) == false))
+            {
+                result.Append(this.DropColumnIndex(indexedColumn.IndexName, table.FullNameSQLFormat()));
+            }
+
             #endregion
 
             result.AppendLine();
@@ -395,6 +400,10 @@ namespace ERD.Viewer.Database.MsSql
 
             result.Append(this.BuildePrimaryKeyClusterCheck(table.PrimaryKeyClusterConstraintName, table.FullNameSQLFormat(), primaryKeyColumns));
 
+            result.AppendLine();
+
+            result.Append(this.BuildColumnIndexing(table));
+
             return result.ToString();
         }
         
@@ -448,6 +457,16 @@ namespace ERD.Viewer.Database.MsSql
             result.AppendLine($"    DROP COLUMN [{columnName}];");
             result.AppendLine("END");
             result.AppendLine();
+
+            return result.ToString();
+        }
+
+        public string DropColumnIndex(string indexName, string tableName)
+        { 
+            StringBuilder result = new StringBuilder();
+
+            result.AppendLine($"DROP INDEX IF EXISTS[{indexName}]");
+            result.AppendLine($"    ON {tableName};");
 
             return result.ToString();
         }
@@ -537,6 +556,43 @@ namespace ERD.Viewer.Database.MsSql
                     result.AppendLine($"ALTER TABLE {table.FullNameSQLFormat()} CHECK CONSTRAINT [{fkName}]");
                     result.AppendLine("END");
                 }
+            }
+
+            return result.ToString();
+        }
+
+        public string BuildColumnIndexing(TableModel table)
+        {
+            StringBuilder result = new StringBuilder();
+
+            List<ColumnObjectModel> indexColumns = table.Columns
+                .Where(c => c.IsIndexed && c.InPrimaryKey == false)
+                .ToList();
+
+            foreach (ColumnObjectModel column in indexColumns)
+            {
+                string indexName = string.IsNullOrWhiteSpace(column.IndexName) ? $"IX_{table.TableName}_{column.ColumnName}" : column.IndexName;
+
+                if (indexName.Length > 128)
+                {
+                    indexName = indexName.Substring(0, 128);
+                }
+
+                column.IndexName = indexName;
+
+                result.AppendLine("IF NOT EXISTS (");
+                result.AppendLine("    SELECT 1 FROM sys.indexes");
+                result.AppendLine($"    WHERE name = N'{indexName.Replace("'", "''")}'");
+                result.AppendLine($"    AND object_id = OBJECT_ID(N'{table.SchemaName}.{table.TableName}')");
+                result.AppendLine(")");
+                result.AppendLine("BEGIN");
+
+                result.AppendLine($"    CREATE NONCLUSTERED INDEX {indexName}");
+                result.AppendLine($"    ON {table.FullNameSQLFormat()}");
+                result.AppendLine($"    ({column.ColumnName});");
+
+                result.AppendLine("END;");
+                result.AppendLine();
             }
 
             return result.ToString();
@@ -898,7 +954,6 @@ namespace ERD.Viewer.Database.MsSql
             result.AppendLine($"    ALTER TABLE{tableName}");
             result.AppendLine($"    ADD CONSTRAINT {constarintName} PRIMARY KEY CLUSTERED({keyColumns.ToString()});");
             result.AppendLine("END");
-
 
             return result.ToString();
         }

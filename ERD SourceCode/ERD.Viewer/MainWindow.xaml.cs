@@ -1478,6 +1478,10 @@ namespace ERD.Viewer
 
                                         tableColumn.Column_Id = databaseColumn.Column_Id;
 
+                                        tableColumn.IsIndexed = databaseColumn.IsIndexed;
+
+                                        tableColumn.IndexName = databaseColumn.IndexName;
+
                                         if (Connections.Instance.IsDefaultConnection)
                                         {
                                             tableColumn.OriginalPosition = databaseColumn.OriginalPosition;

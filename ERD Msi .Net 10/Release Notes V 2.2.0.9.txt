@@ -1,0 +1,7 @@
+Release notes: 2.2.0.9
+*********************
+- Add Column Indexing option (Indexed columns is in red)
+
+Minor bugs and fixes:
+*********************:
+- Fix relation drawing bug where bottom anchors ran over and back on canvas

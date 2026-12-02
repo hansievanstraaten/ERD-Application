@@ -422,6 +422,7 @@ Each table shown on canvas is a **TableObject** control.
 Visible content:
 - Table title
 - Columns grid (PK, FK, Column Name, Data Type, Allow Null)
+- Indexed column highlight (Column Name and Data Type text shown in **Firebrick**)
 - Add button for column creation
 
 ### Table header context menu
@@ -455,6 +456,10 @@ Right-click columns area to access:
   - Opens **Column Edit** window
 - **Edit Column**
   - Opens **Column Edit** window for selected column
+- **Index Column** / **Remove Index Column**
+  - Toggles indexing for the selected column
+  - Disabled/hidden for non-indexable data types
+  - Disabled for primary key columns (PK is already indexed by key design)
 - **Delete Column**
   - Marks selected column as deleted for next build/apply cycle
 
@@ -477,6 +482,10 @@ Right-click columns area to access:
 Notes:
 - PK columns may lock some fields (name/key/null behavior).
 - Data type can include forms like `varchar(255)`, `decimal(18,6)`, `int IDENTITY`.
+- Indexing notes:
+  - Index state is tracked per column (`IsIndexed` / `IndexName`).
+  - DB reverse engineering reads index metadata for SQL Server and Postgres.
+  - Forward engineering creates/drops non-PK column indexes based on model state.
 
 ## Relation Editing Flow
 Dragging a relation tool to a canvas opens **Relation Editor** window.

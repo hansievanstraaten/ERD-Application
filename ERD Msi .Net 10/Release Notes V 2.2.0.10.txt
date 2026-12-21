@@ -1,0 +1,9 @@
+Release notes: 2.2.0.10
+*********************
+- Add column index options to Script Builder
+	• Foreach Index in table - to iterate thru an tables indexes
+	• [[IndexColumnCount]] script parameter to return the number of indexed columns in a table
+
+Minor bugs and fixes:
+*********************:
+- 

@@ -2,6 +2,7 @@
 using MdXaml;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -70,8 +71,21 @@ namespace REPORT.Builder.Helpers
         {
             try
             {
+                //string testMarkdown = "### Column grid context menu\n" +
+                //    "Right-click columns area to access:\n\n" +
+                //    "- **Column Usage**\n" +
+                //    "\t- Opens **Browse Data** with usage query\n" +
+                //    "- **Add Column**\n" +
+                //    "\t- Opens **Column Edit** window\n" +
+                //    "- **Edit Column**\n" +
+                //    "\t- Opens **Column Edit** window for selected column\n";
+
+                //documentText = testMarkdown;
+
                 Markdown markdown = new Markdown();
                 FlowDocument flowDocument = markdown.Transform(documentText);
+                //DebugBlocks(flowDocument);
+                //DocumentHelper.FormatLists(flowDocument);
 
                 List<DocumentHeading> headings = documentText
                     .Split(new[] { "\r\n", "\n" }, StringSplitOptions.None)
@@ -298,11 +312,5 @@ namespace REPORT.Builder.Helpers
             public int Level { get; set; }
             public string Text { get; set; }
         }
-
     }
 }
-
-
-
-
-

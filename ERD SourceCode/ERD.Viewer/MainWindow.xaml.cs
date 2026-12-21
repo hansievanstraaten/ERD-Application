@@ -956,45 +956,6 @@ namespace ERD.Viewer
                     ?? throw new InvalidOperationException("Manual resource not found.");
 
                 DocumentHelper.ShowMarkDownDocument(documentText);
-
-                //Markdown markdown = new Markdown();
-                //FlowDocument flowDocument = markdown.Transform(documentText);
-
-                //flowDocument.FontFamily = new FontFamily("Arial");
-                //flowDocument.FontSize = 12;
-                //flowDocument.PageWidth = 816;
-                //flowDocument.PageHeight = 1056;
-                //flowDocument.PagePadding = new Thickness(60);
-                //flowDocument.ColumnWidth = double.PositiveInfinity;
-
-                //string xpsPath = Path.Combine(Path.GetTempPath(), $"ERD-{Guid.NewGuid():N}.xps");
-
-                //using (var xps = new XpsDocument(xpsPath, FileAccess.ReadWrite))
-                //{
-                //    var paginator11 = ((IDocumentPaginatorSource)flowDocument).DocumentPaginator;
-
-                //    XpsDocument.CreateXpsDocumentWriter(xps).Write(paginator11);
-                //}
-
-                //using (XpsDocument xps = new XpsDocument(xpsPath, FileAccess.Read))
-                //{
-                //    FixedDocumentSequence sequence = xps.GetFixedDocumentSequence();
-
-                //    DocumentViewer viewer = new DocumentViewer
-                //    {
-                //        Document = sequence
-                //    };
-
-                //    Window window = new Window
-                //    {
-                //        Title = "XPS Test",
-                //        Width = 900,
-                //        Height = 700,
-                //        Content = viewer
-                //    };
-
-                //    window.ShowDialog();
-                //}
             }
             catch (Exception err)
             {

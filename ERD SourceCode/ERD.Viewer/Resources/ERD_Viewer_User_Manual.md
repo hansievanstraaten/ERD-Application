@@ -36,9 +36,9 @@ When ERD.Viewer opens, you work in one main window with these areas:
 - **Left Panel (Database Tables)**: Searchable list of tables known to the project.
 - **Center/Right Workspace Tabs**: One tab per canvas (diagram segment), where tables and relations are visually edited.
 - **Bottom Status Area**:
-  - Active Git branch
-  - Active database connection
-  - Message area for warnings/status
+    - Active Git branch
+    - Active database connection
+    - Message area for warnings/status
 
 ---
 
@@ -144,11 +144,15 @@ Opens **Select Branch** dialog (local branches), checks out selected branch, the
 ### Resolve Conflicts
 Opens **Git Conflict Resolver** window.
 
+When unresolved conflicts exist, the menu label includes the number of conflicting files, for example **Resolve Conflicts (3)**.
+
 ### View Branch History
 Shows commit history in a **Monospaced Message Box** dialog.
 
 ### Manage Branches
 Opens **Git Branch Manager** window.
+
+In the branch list, right-click a local branch and choose **Delete Branch** to remove it. ERD.Viewer prevents deletion of the currently checked-out branch and asks for confirmation before deleting another local branch.
 
 ### Open in Browser
 Opens the selected remote repository URL in a web browser.
@@ -181,8 +185,8 @@ Use this to update the stored Git username and password/token for the active pro
 - **Password or Personal Access Token**: Stored Git password/token for this project.
 
 ### Git tools and dialogs
-- **GitConflictResolver**: compare incoming/local/merged text and accept merge output.
-- **GitBranchManager**: browse branches, inspect history, inspect changed files/content, checkout branches.
+- **GitConflictResolver**: compare incoming/local/merged text, view the conflict count, and accept merge output.
+- **GitBranchManager**: browse branches, inspect history, inspect changed files/content, checkout branches, and delete local branches (except the current branch) through the branch context menu.
 - **MonospacedMessageBox**: fixed-width text view used for pending changes/history lists.
 
 ---
@@ -245,15 +249,26 @@ Runs configured build scripts against current canvases.
 - **File Name (e.g. `[[CanvasName]].cs`)**: Output filename template.
 - **Output Directory**: Output folder template.
 - **Repeat Option**:
-  - Foreach Canvas in Project
-  - Foreach Table in Project
-  - Single File for Project
+    - Foreach Canvas in Project
+    - Foreach Table in Project
+    - Single File for Project
 - **Override File If Exists**: Replace existing files when checked.
 - **Language Option**: Type mapping style used in template substitution.
 
 #### Build Type fields
 - **Build Type Name**: Logical block name (Body, Inputs, Mapping, etc.).
-- **Repeat**: Iteration scope for this block (once, per table, per column, etc.).
+- **Repeat**: Iteration scope for this block:
+    - Once
+    - Foreach Table in Canvas
+    - Foreach Column in Table
+    - Foreach Primary Key in Table (Include/Exclude Foreign Keys)
+    - Foreach Foreign Key in Table (Include/Exclude Primary Keys)
+    - Foreach Non-Key Column in Table
+    - Foreach Referenced Table
+    - Foreach Parent Table
+    - Foreach Referenced Column in Parent Table
+    - Foreach Table in Project
+    - Foreach Index in Table: Repeats once for each column marked as an index column in the selected table
 - **Code**: Template code injected into parent blocks.
 
 ### Script Builder Deep Dive
@@ -269,6 +284,7 @@ Script Builder is one of the strongest accelerators in ERD.Viewer.
 #### Key placeholder tokens (supported by engine)
 - `[[CanvasName]]`
 - `[[TableName]]`, `[[TableFriendlyName]]`, `[[TablePluralName]]`, `[[TableDescription]]`
+- `[[IndexColumnCount]]`
 - `[[ColumnName]]`, `[[ColumnFriendlyName]]`, `[[ColumnDescription]]`
 - `[[PrimaryKey]]`, `[[ForeignKey]]`, `[[NoKeyColumn]]`
 - `[[ForeignTableName]]`, `[[ForeignTableFriendlyName]]`, `[[ForeignTablePluralName]]`
@@ -326,10 +342,10 @@ Report Builder is a full report-definition environment with categories, versions
 #### Report Builder structure
 - **Setup (Report System Setup)**: configure where report metadata is stored.
 - **Reports (Report Selector)**:
-  - **Data Report** tab
-  - **Cover Pages** tab
-  - **Headers and Footers** tab
-  - **Final Pages** tab
+    - **Data Report** tab
+    - **Cover Pages** tab
+    - **Headers and Footers** tab
+    - **Final Pages** tab
 
 #### Category management (Data Report)
 - Add/Delete hierarchical categories.
@@ -386,26 +402,26 @@ Area title: **Database Tables**
 Features:
 - Search box (**Search Tables**) filters table list by name.
 - Each item is a **TableMenuItem**:
-  - Left text: table name
-  - Right text: canvas location/segment marker
-  - Double-click: jump to that table in its canvas tab
-  - Drag support (if table is not already bound to fixed location)
+    - Left text: table name
+    - Right text: canvas location/segment marker
+    - Double-click: jump to that table in its canvas tab
+    - Drag support (if table is not already bound to fixed location)
 
 ## Workspace Tabs (Canvas Area)
 Each tab is a **TableCanvas** for one ERD segment.
 
 Top toolbar in each canvas tab:
 - **Reference Tables / Include in Context Build**
-  - Opens **Selected Tables** window
-  - Choose extra reference tables used in script build context
+    - Opens **Selected Tables** window
+    - Choose extra reference tables used in script build context
 - **Print Canvas**
-  - Opens print dialog and prints visual canvas
+    - Opens print dialog and prints visual canvas
 - **Edit Canvas Metadata**
-  - Opens modal dialog **Edit Canvas**
-  - Used for metadata such as table prefix
+    - Opens modal dialog **Edit Canvas**
+    - Used for metadata such as table prefix
 - **Metadata Labels**
-  - Current prefix information
-  - Lock status message
+    - Current prefix information
+    - Lock status message
 
 Main drawing surface:
 - Pan/zoom enabled visual canvas (`TableWorkingCanvas` in pannable scroll viewer)
@@ -429,39 +445,39 @@ Visible content:
 Right-click table title to access:
 
 - **Edit Table Header**
-  - Opens modal dialog **Edit Table Properties**
+    - Opens modal dialog **Edit Table Properties**
 - **View Data**
-  - Opens **Browse Data** window for selected connection
-  - If multiple connections exist, choose a connection from a submenu
+    - Opens **Browse Data** window for selected connection
+    - If multiple connections exist, choose a connection from a submenu
 - **Export Data**
-  - Opens **Export Manager** window
-  - If multiple connections exist, choose a connection from a submenu
+    - Opens **Export Manager** window
+    - If multiple connections exist, choose a connection from a submenu
 - **View Database Script**
-  - Generates table create/foreign key script file and opens it
+    - Generates table create/foreign key script file and opens it
 - **View Generated Script** (when build setup exists)
-  - Script all / selected build option script preview file generation
+    - Script all / selected build option script preview file generation
 - **Undo Changes**
-  - Restores tracked modified values
+    - Restores tracked modified values
 - **Remove from Canvas**
-  - Removes table visual from the current canvas
+    - Removes table visual from the current canvas
 - **Drop Table**
-  - Marks table for deletion in next forward engineering cycle
+    - Marks table for deletion in next forward engineering cycle
 
 ### Column grid context menu
 Right-click columns area to access:
 
 - **Column Usage**
-  - Opens **Browse Data** with usage query
+    - Opens **Browse Data** with usage query
 - **Add Column**
-  - Opens **Column Edit** window
+    - Opens **Column Edit** window
 - **Edit Column**
-  - Opens **Column Edit** window for selected column
+    - Opens **Column Edit** window for selected column
 - **Index Column** / **Remove Index Column**
-  - Toggles indexing for the selected column
-  - Disabled/hidden for non-indexable data types
-  - Disabled for primary key columns (PK is already indexed by key design)
+    - Toggles indexing for the selected column
+    - Disabled/hidden for non-indexable data types
+    - Disabled for primary key columns (PK is already indexed by key design)
 - **Delete Column**
-  - Marks selected column as deleted for next build/apply cycle
+    - Marks selected column as deleted for next build/apply cycle
 
 ### Table and column edit fields
 #### Table Edit (`TableEdit` / Edit Table Properties)
@@ -483,9 +499,9 @@ Notes:
 - PK columns may lock some fields (name/key/null behavior).
 - Data type can include forms like `varchar(255)`, `decimal(18,6)`, `int IDENTITY`.
 - Indexing notes:
-  - Index state is tracked per column (`IsIndexed` / `IndexName`).
-  - DB reverse engineering reads index metadata for SQL Server and Postgres.
-  - Forward engineering creates/drops non-PK column indexes based on model state.
+    - Index state is tracked per column (`IsIndexed` / `IndexName`).
+    - DB reverse engineering reads index metadata for SQL Server and Postgres.
+    - Forward engineering creates/drops non-PK column indexes based on model state.
 
 ## Relation Editing Flow
 Dragging a relation tool to a canvas opens **Relation Editor** window.
@@ -500,17 +516,17 @@ The relation is then drawn on the canvas.
 Relation visual behavior:
 - Hover over relation to view the relation meta data
 - Line style and color:
-  - **Database Relation**: solid line in light steel blue
-  - **Virtual Relation**: solid line in light green (diagram-only relation, not scripted to DB)
-  - **Not enforced/optional child FK**: shown by an optional marker (small open circle) on the child end, not by a dotted line
+    - **Database Relation**: solid line in light steel blue
+    - **Virtual Relation**: solid line in light green (diagram-only relation, not scripted to DB)
+    - **Not enforced/optional child FK**: shown by an optional marker (small open circle) on the child end, not by a dotted line
 - Endpoint notation:
-  - Parent side shows a **one** marker (short bar)
-  - Child side shows **one** marker for one-to-one style links
-  - Child side shows **crow's-foot** marker for many-side links
+    - Parent side shows a **one** marker (short bar)
+    - Child side shows **one** marker for one-to-one style links
+    - Child side shows **crow's-foot** marker for many-side links
 - Hover and click behavior:
-  - On mouse enter, relation line turns **orange** for tracking
-  - On mouse leave, relation returns to its normal color unless selected
-  - Left-click toggles selection color between **red** (selected) and default relation color
+    - On mouse enter, relation line turns **orange** for tracking
+    - On mouse leave, relation returns to its normal color unless selected
+    - Left-click toggles selection color between **red** (selected) and default relation color
 - Right Click provides a context menu to Edit or Delete a relation. (Remember to save the ERD after changes)
 
 ### Relation style examples (visual guide)

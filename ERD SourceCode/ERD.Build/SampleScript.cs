@@ -9,6 +9,7 @@ using System.Data;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Web;
 using System.Windows.Documents;
 
 
@@ -480,7 +481,33 @@ namespace ERD.Build
 
                     break;
                     #endregion
-                
+
+                case RepeatTypeEnum.ForeachIndexColumnInTable:
+
+                    #region FOREACH INDEX COLUMN IN TABLE
+
+                    ColumnObjectModel[] indexColumnsArray = this.SelectedTable.Columns
+                       .Where(pk => pk.IsIndexed)
+                       .ToArray();
+
+                    for (int keyCol = 0; keyCol < indexColumnsArray.Length; ++keyCol)
+                    {
+                        TableModel? referenceTable = this.AllErdCanvasModels.SelectMany(m => m.SegmentTables)
+                            .FirstOrDefault(t => t.TableName == indexColumnsArray[keyCol].ForeignKeys.FirstOrDefault()?.ForeignKeyTable);
+
+                        this.SelectedReferencedTable = referenceTable;
+
+                        this.SelectedColumn = indexColumnsArray[keyCol];
+
+                        injectionText.Append(this.ReplaceParameters(buildType.Code));
+
+                        this.SelectedReferencedTable = null;
+                    }
+
+                    #endregion
+
+                    break;
+
                 case RepeatTypeEnum.Once:
                 default:
 
@@ -504,6 +531,7 @@ namespace ERD.Build
                 .Replace("[[TableFriendlyName]]", this.TableFriendlyName)
                 .Replace("[[TablePluralName]]", this.TablePluraName)
                 .Replace("[[TableDescription]]", this.TableDescription)
+                .Replace("[[IndexColumnCount]]", this.TableIndexColumnCount)
 
                 .Replace("[[PrimaryKey]]", this.PrimaryKeyColumnName)
                 .Replace("[[ForeignKey]]", this.ForeignKeyColumnName)
@@ -592,6 +620,19 @@ namespace ERD.Build
             }
         }
         
+        private string TableIndexColumnCount
+        {
+            get
+            {
+                if (this.SelectedTable == null)
+                {
+                    return "0";
+                }
+
+                return this.SelectedTable.Columns.Count(c => c.IsIndexed).ToString();
+            }
+        }
+
         private string ForeignTableName
         {
             get

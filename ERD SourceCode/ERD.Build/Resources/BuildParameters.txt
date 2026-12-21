@@ -4,6 +4,7 @@
 [[TableFriendlyName]]=Replaces with the table Friendly Name,
 [[TablePluralName]]=Replaces with the table Plural Name.,
 [[TableDescription]]=Replaces with the table description.,
+[[IndexColumnCount]]=Returns the number of columns that is marked as index columns in the table.,
 
 [[PrimaryKey]]=Replaces with the Primary Key(s) in Table.,
 [[ForeignKey]]=Replaces with the Foreign Key(s) in Table.,

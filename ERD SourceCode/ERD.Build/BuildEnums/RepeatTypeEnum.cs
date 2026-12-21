@@ -37,7 +37,9 @@ namespace ERD.Build.BuildEnums
         ForeachParentTableReferencedColumn,
 
         [Description("Foreach Table in Project")]
-        ForeachTableInProject
+        ForeachTableInProject,
 
+        [Description("Foreach Index in Table")]
+        ForeachIndexColumnInTable
     }
 }

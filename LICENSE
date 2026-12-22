@@ -1,26 +1,19 @@
-# ViSo-Nice Source-Available Licence (VNSAL)
-**Version 1.0**
+ViSo-Nice Source-Available Licence (VNSAL)
+Version 1.1
 
 Copyright © 2026 Hansie van Straaten. All rights reserved.
 
-## 1. Grant of Permission
-
+1. Grant of Permission
 Permission is hereby granted, free of charge, to any person obtaining a copy of the ViSo-Nice software and associated source code (the "Software"), to download, inspect, use, compile, execute and modify the Software, subject to the conditions of this licence.
-
 This permission includes personal use and internal commercial use within an organisation.
 
-## 2. Modification
-
+2. Modification
 You are permitted to modify the Software and create derivative works for your own personal use or for the internal operations of your organisation.
-
 You may maintain private copies of original and modified versions.
-
 All modifications and derivative works remain subject to this licence.
 
-## 3. Restrictions on Redistribution
-
+3. Restrictions on Redistribution
 You may not, without prior written permission from the copyright owner:
-
 - Redistribute, publish, upload, share or otherwise make available the original Software or any modified version.
 - Distribute compiled or executable versions of the Software to third parties.
 - Sell, sublicense, rent, lease or commercially distribute the Software or derivative works.
@@ -29,14 +22,10 @@ You may not, without prior written permission from the copyright owner:
 
 These restrictions apply regardless of whether the Software has been modified.
 
-## 4. Generated Code and Materials
-
+4. Generated Code and Materials
 The Software may generate source code, database scripts, SQL scripts, HTML templates, view models, mappings and other development materials ("Generated Materials").
-
 You are permitted to use and modify Generated Materials solely for the internal development and operation of applications within your organisation.
-
 Generated Materials may not be:
-
 - Distributed or published outside your organisation.
 - Sold, sublicensed or commercially supplied to third parties.
 - Incorporated into applications or products intended for distribution outside your organisation.
@@ -44,59 +33,39 @@ Generated Materials may not be:
 
 Generated Materials remain subject to this licence, regardless of whether they have been modified.
 
-## 5. Organisational Use
-
+5. Organisational Use
 For this licence, "Organisation" means the legal entity for which the user works or operates, including its employees and contractors acting solely for the benefit of that entity.
-
 Use by contractors is permitted only where they are working on behalf of the Organisation and are subject to appropriate confidentiality obligations.
-
 This licence does not grant permission to use the Software or Generated Materials for the benefit of external clients or other third parties.
 
-## 6. Ownership and Intellectual Property
-
+6. Ownership and Intellectual Property
 The Software, including its original source code, architecture, design, implementation, documentation and branding, remains the intellectual property of the copyright owner.
-
 This licence does not transfer ownership of the Software or any intellectual property rights to the user.
-
 All rights not expressly granted under this licence are reserved by the copyright owner.
-
 Nothing in this licence grants ownership of general programming concepts, database concepts, Entity Relationship Diagrams or other ideas that are not protected by copyright.
 
-## 7. Trademarks and Branding
-
+7. Trademarks and Branding
 The names "ViSo-Nice" and associated logos, trademarks and branding may not be used to identify, promote or distribute modified versions of the Software without prior written permission.
 
-## 8. Third-Party Components
-
+8. Third-Party Components
 The Software may contain or depend on third-party libraries, frameworks and other components.
-
 Such components remain subject to their respective licences. Nothing in this licence overrides or replaces the licensing terms of third-party components.
 
-## 9. Termination
-
+9. Termination
 Any permission granted under this licence terminates automatically if you materially breach its terms.
-
 Upon termination, you must cease all use of the Software and Generated Materials and destroy copies in your possession or control, except where retention is required by applicable law.
-
 The copyright owner may reinstate permission in writing.
 
-## 10. Disclaimer of Warranty
-
+10. Disclaimer of Warranty
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT.
-
 THE COPYRIGHT OWNER SHALL NOT BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF OR INABILITY TO USE THE SOFTWARE, TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW.
 
-## 11. Applicable Law
-
+11. Applicable Law
 This licence shall be governed by the laws of the Republic of South Africa, subject to applicable mandatory legal provisions.
 
-## 12. Entire Agreement
-
+12. Entire Agreement
 This licence constitutes the terms under which the Software is made available.
-
 Any additional permissions or exceptions must be granted in writing by the copyright owner.
-
----
 
 **END OF LICENCE**
 

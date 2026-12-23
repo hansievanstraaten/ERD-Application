@@ -14,6 +14,7 @@
 [[ForeignTableFriendlyName]]=Replaces with the Foreign table Friendly Name,
 [[ForeignTablePluralName]]=Replaces with the Foreign table Plural Name.,
 [[ForeignTableDescription]]=Replaces with the Foreign table description.,
+[[ForeignKeyConstraintName]]=Replaces with the Foreign Key Constraint Name.,
 
 [[ColumnName]]=Replaces with the Column Name.,
 [[ColumnFriendlyName]]=Replaces with the Column Friendly Name.,

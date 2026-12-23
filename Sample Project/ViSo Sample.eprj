@@ -1,0 +1,5 @@
+PROJECT
+{"ModelName":"ViSo Sample","FileDirectory":"C:\\AAA\\ERD Projects\\Hansie\\ERD_Reports_Clone_2","AllowRelations":true,"AllowVertualRelations":true,"KeepColumnsUnique":false,"LockCanvasOnEditing":false,"GitUsername":"H4sIAAAAAAAAClLKSMwrzkwtS8wrLilKTCxJzVMCAAAA//8DAN7SMV8TAAAA","GitPassword":"H4sIAAAAAAAAClJKzyzJKE2KL0gsiTc0dHQK93E3dTTIckxKdU5xDDJwSrSIt0wuDg8xNS91iggqiwg2KXIr9MwODCsJiTKIdPF0Ds53cS8M8SvJigy1KPM1cnKNCvVz8nessiwLLahSAgAAAP//AwBRzEwAXwAAAA==","HasModelChanged":false,"Changes":{}}
+
+DATABASE
+{"DatabaseType":1,"ServerName":".\\SQLEXP","PortName":null,"DatabaseName":"ViSo_Reports","UserName":"sa","Password":"H4sIAAAAAAAAClJycMrJz83Oz88xVAIAAAD//wMAuizB0gwAAAA=","TrustedConnection":false,"SSLMode":false,"IsEncrypted":true,"HasModelChanged":false,"Changes":{}}

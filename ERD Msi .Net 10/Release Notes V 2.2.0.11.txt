@@ -1,0 +1,11 @@
+Release notes: 2.2.0.10
+*********************
+- Allow script builder to be opened as modal and not dialog
+- Improve script builder
+	• Improve Foreach Parent Table selection
+	• Set selected constraint in Foreach Parent Table and return the constraint name in [[ForeignKeyConstraintName]]
+	• Foreach parent table referenced column now check if the selected constraint was set, and if so run against the constrain, before setting it no null. If not the old code is used
+
+Minor bugs and fixes:
+*********************:
+- 

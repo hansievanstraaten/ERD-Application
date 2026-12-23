@@ -865,7 +865,8 @@ namespace ERD.Viewer
 
                 BuildSetup setup = new BuildSetup(this.canvasDictionary.First().Value, this.canvasDictionary.Values.ToList());
 
-                setup.ShowDialog();
+                setup.Owner = this;
+                setup.Show();
             }
             catch (Exception err)
             {

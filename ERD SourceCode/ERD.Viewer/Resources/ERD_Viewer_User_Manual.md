@@ -231,76 +231,95 @@ Generates scripts for schema changes (without direct execute mode).
 
 ## Build
 
+Download saple project here https://github.com/hansievanstraaten/Reports_DB_ERD
+
 ### Script Builder Setup
 Opens **Build Setup** window.
 
-Use this to configure script generation options and build types.
+Use this to configure script generation options and build types. The top of the window has a sample-table selector; choose a table to see how table- and column-based tokens resolve in each option's preview. The left side lists available script parameters, and the tabs hold individual Build Options. Use **Add Build Option** to add a tab, **Import From Another Project** to load options from an `.estp` setup, and **Save** to save the setup. Closing the window also applies the current options.
 
 ### Run Script Builder
-Runs configured build scripts against current canvases.
+Runs configured build scripts against current canvases and writes the generated files to each option's output directory. If **Override File If Exists** is off, a file with the same path is skipped; when on, it is replaced.
 
 ### Build tools and controls
-- **BuildSetup**: main script builder setup (tabs, options, parameters).
-- **BuildOption**: per option setup + live sample output pane.
-- **BuildTypeControl**: repeat-type and code snippet editor per build type.
+- **BuildSetup**: main script builder setup, including the sample-table selector, parameter list, and Build Option tabs.
+- **BuildOption**: one named option's output settings, Build Types, and read-only live sample output. The preview refreshes when the selected sample table or option/build-type settings change; it shows the expanded script text, not a file being written.
+- **BuildTypeControl**: one Build Type's collapse/expand header, **Repeat** selector, and editable **Code** area.
 
 ### Script Builder fields (`BuildSetup` / `BuildOption` / `BuildTypeControl`)
 #### Option setup fields
-- **File Name (e.g. `[[CanvasName]].cs`)**: Output filename template.
-- **Output Directory**: Output folder template.
-- **Repeat Option**:
-    - Foreach Canvas in Project
-    - Foreach Table in Project
-    - Single File for Project
-- **Override File If Exists**: Replace existing files when checked.
-- **Language Option**: Type mapping style used in template substitution.
+- **Build Option tab name**: Label used to identify this option in Build Setup.
+- **File Name**: Name template for generated files. For **Foreach Canvas in Project**, `[[CanvasName]]` is replaced in the file name; for **Foreach Table in Project**, `[[CanvasName]]` and `[[TableName]]` are replaced. **Single File for Project** uses the file name as entered.
+- **Output Directory**: Folder for generated files; use the **Search** button to choose a folder. The same canvas/table substitutions apply for the two repeating options; **Single File for Project** uses the directory as entered.
+- **Repeat Option**: Chooses how many output files this option creates:
+    - **Foreach Canvas in Project**: One file for each canvas. The file name and output directory can use `[[CanvasName]]`. Tables included in that canvas's build context are available to the script.
+    - **Foreach Table in Project**: One file for each table across all canvases. The file name and output directory can use `[[CanvasName]]` and `[[TableName]]` to distinguish outputs.
+    - **Single File for Project**: One file for the project. Use Build Type repeat selections such as **Foreach Table in Project** when the single file should contain generated content for multiple tables.
+- **Override File If Exists**: Off skips an output file if it already exists; on replaces it.
+- **Language Option**: Selects the language-specific value returned by `[[DataType]]`. The current selection available is **C#**.
 
 #### Build Type fields
-- **Build Type Name**: Logical block name (Body, Inputs, Mapping, etc.).
-- **Repeat**: Iteration scope for this block:
-    - Once
-    - Foreach Table in Canvas
-    - Foreach Column in Table
-    - Foreach Primary Key in Table (Include/Exclude Foreign Keys)
-    - Foreach Foreign Key in Table (Include/Exclude Primary Keys)
-    - Foreach Non-Key Column in Table
-    - Foreach Referenced Table
-    - Foreach Parent Table
-    - Foreach Referenced Column in Parent Table
-    - Foreach Table in Project
-    - Foreach Index in Table: Repeats once for each column marked as an index column in the selected table
-- **Code**: Template code injected into parent blocks.
+- **Add Build Type**: Adds a block with a name you enter. Its header shows the corresponding numbered slot, such as `[[0]]` or `[[1]]`.
+- **Build Type Name**: Identifies the block in its header; the number in that header is the slot used in template code.
+- **Repeat**: Chooses how often the block's **Code** runs in its current context. The first Build Type is the root template; its code runs once, and its Repeat selection does not control the root. Later Build Types are expanded into the matching numbered slot in the root/preceding code. The choices mean:
+    - **Once**: Runs once in the current context.
+    - **Foreach Table in Canvas**: Runs once for every table on the current canvas.
+    - **Foreach Column in Table**: Runs once for every column in the current table.
+    - **Foreach Primary Key in Table (Include Foreign Keys)**: Runs for each primary-key column, including a column that is also a foreign key.
+    - **Foreach Primary Key in Table (Exclude Foreign Keys)**: Runs for each primary-key column that is not a foreign key.
+    - **Foreach Foreign Key in Table (Exclude Primary Keys)**: Runs for each foreign-key column that is not part of the primary key.
+    - **Foreach Foreign Key in Table (Include Primary Keys)**: Runs for every foreign-key column, including those that are also primary-key columns.
+    - **Foreach Non-Key Column in Table**: Runs for each column that is neither a primary key nor a foreign key.
+    - **Foreach Referenced Table**: For the current table, runs once for each distinct table in the project that has a foreign key pointing to it.
+    - **Foreach Parent Table**: Runs once for each foreign-key constraint on the current table, with that constraint's referenced (parent) table as the foreign-table context. Composite foreign keys are handled as one constraint.
+    - **Foreach Referenced Column in Parent Table**: Iterates the columns participating in the foreign-key relationship. When nested under **Foreach Parent Table**, it runs for each current-table foreign-key column in that constraint; otherwise it runs for each referenced column in the parent table.
+    - **Foreach Table in Project**: Runs once for every table across all project canvases.
+    - **Foreach Index in Table**: Runs once for each column in the current table marked as indexed.
+- **Code**: Template text for this block. Use a numbered slot (for example, `[[1]]`) in another block to insert the expanded output here. Token values depend on the block's Repeat context and the selected sample table.
 
 ### Script Builder Deep Dive
-Script Builder is one of the strongest accelerators in ERD.Viewer.
 
 #### How it works
-1. You define one or more **Build Options**.
-2. Each option has one or more **Build Types**.
-3. Build Types are linked using placeholder slots like `[[1]]`, `[[2]]`, `[[3]]`.
-4. The engine expands placeholders by iteration scope and ERD metadata.
-5. Output files are written using template-based filename/path rules.
+1. Add one or more **Build Options** (tabs), then set each option's output name, directory, and **Repeat Option**.
+2. Add **Build Types** and enter template text in each **Code** area.
+3. The first Build Type is the root template: its code forms the output body. Its header may show `[[0]]`, but that slot is not expanded as a child block. Each later Build Type has a numbered slot, such as `[[1]]` or `[[2]]`; put that slot in the root or another block where its expanded text should appear.
+4. Choose a **Repeat** selection for each later block to control which canvas, table, column, key, relationship, or index supplies values to that block. Nested block repeats run in the context established by the containing repeat.
+5. Use the sample-table selector and read-only preview to check the expanded result. The preview is generated text for the current preview context; it does not write a file or guarantee that the result compiles. If no Build Types have been added, the preview is empty.
+6. Run Script Builder to write output files according to each option's **Repeat Option** and path templates. The engine expands the templates and writes text; the user/team defines the code structure, naming conventions, and intended use.
 
 #### Key placeholder tokens (supported by engine)
-- `[[CanvasName]]`
-- `[[TableName]]`, `[[TableFriendlyName]]`, `[[TablePluralName]]`, `[[TableDescription]]`
-- `[[IndexColumnCount]]`
-- `[[ColumnName]]`, `[[ColumnFriendlyName]]`, `[[ColumnDescription]]`
-- `[[PrimaryKey]]`, `[[ForeignKey]]`, `[[NoKeyColumn]]`
-- `[[ForeignTableName]]`, `[[ForeignTableFriendlyName]]`, `[[ForeignTablePluralName]]`
-- `[[DataType]]`, `[[DatabaseColumnType]]`, `[[DatabaseColumnLength]]`, `[[DatabaseNullableType]]`, `[[DatabaseColumnTypeIDENTITY]]`
+- `[[CanvasName]]`: Current canvas/tab name.
+- `[[TableName]]`, `[[TableFriendlyName]]`, `[[TablePluralName]]`, `[[TableDescription]]`: Current table's name, friendly name, plural name, and description.
+- `[[IndexColumnCount]]`: Number of columns in the current table marked as indexed.
+- `[[ColumnName]]`, `[[ColumnFriendlyName]]`, `[[ColumnDescription]]`: Current column's name, friendly name, and description. These values depend on the selected Repeat context.
+- `[[PrimaryKey]]`: Current column name only when it is a primary-key column; otherwise empty.
+- `[[ForeignKey]]`: Current column name only when it is a foreign-key column; otherwise empty.
+- `[[NoKeyColumn]]`: Current column name only when it is neither primary key nor foreign key; otherwise empty.
+- `[[ParentTableName]]`, `[[ParentTableFriendlyName]]`, `[[ParentTablePluralName]]`, `[[ParentTableDescription]]`: Aliases for the matching foreign-table values below.
+- `[[ForeignTableName]]`, `[[ForeignTableFriendlyName]]`, `[[ForeignTablePluralName]]`, `[[ForeignTableDescription]]`: Name, friendly name, plural name, and description of the current referenced/related table; empty when the block has no foreign-table context.
+- `[[ForeignKeyConstraintName]]`: Current foreign-key constraint name; empty when no constraint is in context.
+- `[[DataType]]`: Current column's type mapped for the selected **Language Option** (currently C#).
+- `[[DatabaseColumnType]]`: Database type for the current column.
+- `[[DatabaseColumnLength]]`: Current column's database field length.
+- `[[DatabaseNullableType]]`: `NULL` or `NOT NULL` according to the current column's nullable setting.
+- `[[DatabaseColumnTypeIDENTITY]]`: `true` when the current column's type ends in `IDENTITY`; otherwise `false` (or `false` when there is no current column).
 
 #### Advanced template behavior
-- **Nested block injection** via `[[index]]` (example: body block contains `[[1]]`, `[[2]]`).
-- **Conditional insertion** via `[[IF{{A==B then Text}}]]` Or `[[IF{{A==B then Text When True else Text When False}}]]` .
-- **Optional trailing text markers** via `[[? ... ]]` to prevent trailing separators.
+- **Nested block injection**: Place a later Build Type's numbered slot, such as `[[1]]`, in the code where its expanded text should appear. A block runs only when its slot is present in the template; unused blocks are not automatically appended.
+- **Conditional insertion**: `[[IF{{A==B then Text}}]]` includes `Text` when the two substituted values are equal; `[[IF{{A==B then Text When True else Text When False}}]]` uses the text after `else` when they differ. The comparison is equality, not a general-purpose expression.
+- **Optional separator markers**: Put a marker such as `[[?, ]]` after each repeated item. The final marker is removed, and earlier matching markers become the text inside the marker, producing a list without a trailing separator (for example, comma and space separated output).
+
+#### Example of what a configured script can produce
+The supplied sample setup is an example of a user's configuration, not a default template or a required output format. It defines four options: a single project-wide Entity Framework context, and per-table entity, view-model, and mapping-extension files. Its context template loops through project tables and combines table, key, and foreign-key blocks to produce `DbSet` declarations and relationship configuration; its entity template also demonstrates emitting index metadata. The other per-table templates use different column repeats to produce entity properties, view-model properties and assignments, navigation properties, and mapping code.
+
+The sample outputs show the range of text a setup can generate, but the names, file layout, target framework, code conventions, selected repeats, and generated content all come from that setup and the project's ERD metadata. Another project or team can configure entirely different files and code. Treat sample output as an illustration to adapt and review, not as a guarantee that generated code is complete, idiomatic, or ready to compile.
 
 #### Recommended workflow for teams
 1. Start with one “golden” `.estp` setup.
-2. Create options per output type (API model, mapper, UI, SQL script).
-3. Use strict naming conventions in `OutputFileName` and `OutputDirectory`.
+2. Create options for the outputs your project needs (for example, entity classes, a context, view models, UI, SQL script , or mapping code).
+3. Use clear naming conventions in `OutputFileName` and `OutputDirectory`.
 4. Keep `Override File If Exists` off by default; enable only where safe.
-5. Version control generated outputs and template files.
+5. Review generated outputs against your project's conventions and version control the setup and outputs as appropriate.
 
 ---
 

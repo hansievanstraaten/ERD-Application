@@ -9,8 +9,6 @@ using System.Data;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Web;
-using System.Windows.Documents;
 
 
 namespace ERD.Build
@@ -23,6 +21,7 @@ namespace ERD.Build
         private TableModel SelectedTable { get; set; }
         private TableModel SelectedReferencedTable { get; set; }
         private ColumnObjectModel SelectedColumn { get; set; }
+        private ForeignKeyObjectModel SelectedConstraint { get; set; }
         public LanguageOptionEnum LanguageOption { get; set; }
 
         public string BuildSingleFile(ErdCanvasModel sampleCanvas, List<ErdCanvasModel> allErdModels, OptionSetupModel classOption)
@@ -288,7 +287,7 @@ namespace ERD.Build
 
                     break;
 
-                #endregion
+                    #endregion
 
                 case RepeatTypeEnum.ForeachPrimaryOnlyKeyInTable:
 
@@ -307,7 +306,7 @@ namespace ERD.Build
 
                     break;
 
-                #endregion
+                    #endregion
 
                 case RepeatTypeEnum.ForeachForeignKeyInTable:
 
@@ -358,16 +357,16 @@ namespace ERD.Build
                         this.SelectedReferencedTable = null;
                     }
 
-					break;
+                    break;
 
-					#endregion
+                    #endregion
 
                 case RepeatTypeEnum.ForeachNonColumnInTable:
 
                     #region FOREACH NON-KEY COLUMN IN TABLE
 
                     ColumnObjectModel[] nonKeyColumnsArray = this.SelectedTable.Columns
-                        .Where(nk => !nk.InPrimaryKey 
+                        .Where(nk => !nk.InPrimaryKey
                                   && !nk.IsForeignkey).ToArray();
 
                     for (int keyCol = 0; keyCol < nonKeyColumnsArray.Length; ++keyCol)
@@ -421,14 +420,14 @@ namespace ERD.Build
                         }
                     }
 
-                    foreach(TableModel table in referenceTables.Values)
+                    foreach (TableModel table in referenceTables.Values)
                     {
                         this.SelectedReferencedTable = table;
 
                         injectionText.Append(this.ReplaceParameters(buildType.Code));
                     }
 
-                    break;                
+                    break;
 
                     #endregion
 
@@ -436,20 +435,24 @@ namespace ERD.Build
 
                     #region FOREACH PARENT TABLE
 
-                    Dictionary<string, TableModel> parentTables = new Dictionary<string, TableModel>();
+                    Dictionary<string, List<ColumnObjectModel>> constraintColumns = this.SelectedTable.Columns
+                        .Where(c => c.IsForeignkey)
+                        .SelectMany(c => c.ForeignKeys.Select(fk => new
+                        {
+                            Column = c,
+                            ConstraintName = fk.ForeignConstraintName
+                        }))
+                        .GroupBy(fk => fk.ConstraintName)
+                        .ToDictionary(d => d.Key, d => d.Select(x => x.Column).ToList());
 
-                    foreach(ColumnObjectModel column in this.SelectedTable.Columns.Where(c => c.IsForeignkey))
+                    foreach (KeyValuePair<string, List<ColumnObjectModel>> constraintPair in constraintColumns)
                     {
-                        string tableName = column.ForeignKeys.FirstOrDefault()?.ForeignKeyTable;
+                        this.SelectedConstraint = this.SelectedTable.Columns
+                            .Where(c => c.IsForeignkey)
+                            .SelectMany(c => c.ForeignKeys)
+                            .FirstOrDefault(fk => fk.ForeignConstraintName == constraintPair.Key);
 
-                        TableModel tableModel = this.AllErdCanvasModels.SelectMany(m => m.SegmentTables).FirstOrDefault(t => t.TableName == tableName);
-
-                        parentTables[tableName] =  tableModel;
-                    }
-
-                    foreach(TableModel table in parentTables.Values)
-                    {
-                        this.SelectedReferencedTable = table;
+                        this.SelectedReferencedTable = this.AllErdCanvasModels.SelectMany(m => m.SegmentTables).FirstOrDefault(t => t.TableName == this.SelectedConstraint.ForeignKeyTable);
 
                         injectionText.Append(this.ReplaceParameters(buildType.Code));
                     }
@@ -464,22 +467,44 @@ namespace ERD.Build
 
                     this.ignoreIsFKCheck = true;
 
-                    foreach (ColumnObjectModel column in this.SelectedTable.Columns.Where(c => c.IsForeignkey))
+                    if (this.SelectedConstraint == null)
                     {
-                        string tableName = column.ForeignKeys.FirstOrDefault()?.ForeignKeyTable;
-                        TableModel tableModel = this.AllErdCanvasModels.SelectMany(m => m.SegmentTables).FirstOrDefault(t => t.TableName == tableName);
-                        this.SelectedReferencedTable = tableModel;
-
-                        foreach (ForeignKeyObjectModel contraint in column.ForeignKeys)
+                        foreach (ColumnObjectModel column in this.SelectedTable.Columns.Where(c => c.IsForeignkey))
                         {
-                            this.SelectedColumn = this.SelectedReferencedTable.Columns.FirstOrDefault(c => c.ColumnName == contraint.ForeignKeyColumn);
+                            string tableName = column.ForeignKeys.FirstOrDefault()?.ForeignKeyTable;
+                            TableModel tableModel = this.AllErdCanvasModels.SelectMany(m => m.SegmentTables).FirstOrDefault(t => t.TableName == tableName);
+                            this.SelectedReferencedTable = tableModel;
+
+                            foreach (ForeignKeyObjectModel constraintModel in column.ForeignKeys)
+                            {
+                                this.SelectedColumn = this.SelectedReferencedTable.Columns.FirstOrDefault(c => c.ColumnName == constraintModel.ForeignKeyColumn);
+                                injectionText.Append(this.ReplaceParameters(buildType.Code));
+                            }
+                        }
+                    }
+                    else
+                    {
+                        this.SelectedReferencedTable = this.AllErdCanvasModels
+                            .SelectMany(m => m.SegmentTables).FirstOrDefault(t => t.TableName == this.SelectedConstraint.ForeignKeyTable);
+
+                        List<ColumnObjectModel> foreignKeysColumns = this.SelectedTable.Columns
+                            .Where(c => c.IsForeignkey
+                                     && c.ForeignKeys.Any(fk => fk.ForeignConstraintName == this.SelectedConstraint.ForeignConstraintName))
+                            .ToList();
+
+                        foreach(ColumnObjectModel column in foreignKeysColumns)
+                        {
+                            this.SelectedColumn = column;
                             injectionText.Append(this.ReplaceParameters(buildType.Code));
                         }
+
+                        this.SelectedConstraint = null;
                     }
 
                     this.ignoreIsFKCheck = false;
 
                     break;
+
                     #endregion
 
                 case RepeatTypeEnum.ForeachIndexColumnInTable:
@@ -546,7 +571,8 @@ namespace ERD.Build
                 .Replace("[[ForeignTableFriendlyName]]", this.ForeignTableFriendlyName)
                 .Replace("[[ForeignTablePluralName]]", this.ForeignTablePluralName)
                 .Replace("[[ForeignTableDescription]]", this.ForeignTableDescription)
-                
+                .Replace("[[ForeignKeyConstraintName]]", this.ForeignKeyConstraintName)
+
                 .Replace("[[ColumnName]]", this.ColumnName)
                 .Replace("[[ColumnFriendlyName]]", this.ColumnFriendlyName)
                 .Replace("[[ColumnDescription]]", this.ColumnDescription)
@@ -554,7 +580,7 @@ namespace ERD.Build
                 .Replace("[[DataType]]", this.ColumnDataType)
                 .Replace("[[DatabaseColumnType]]", this.SqlDataType)
                 .Replace("[[DatabaseColumnLength]]", this.FieldLength)
-                .Replace("[[DatabaseNullableType]]", this.SqlNullableDataType) 
+                .Replace("[[DatabaseNullableType]]", this.SqlNullableDataType)
                 .Replace("[[DatabaseColumnTypeIDENTITY]]", this.SqlColumnIDENTITY);
 
             return rawText;
@@ -580,7 +606,7 @@ namespace ERD.Build
                 return this.SelectedTable.TableName;
             }
         }
-        
+
         private string TablePluraName
         {
             get
@@ -619,7 +645,7 @@ namespace ERD.Build
                 return this.SelectedTable.Description;
             }
         }
-        
+
         private string TableIndexColumnCount
         {
             get
@@ -648,15 +674,15 @@ namespace ERD.Build
 
         private string ForeignTableFriendlyName
         {
-          get
-          {
-            if (this.SelectedReferencedTable == null)
+            get
             {
-              return string.Empty;
-            }
+                if (this.SelectedReferencedTable == null)
+                {
+                    return string.Empty;
+                }
 
-            return this.SelectedReferencedTable.FriendlyName;
-          }
+                return this.SelectedReferencedTable.FriendlyName;
+            }
         }
 
         private string ForeignTablePluralName
@@ -726,6 +752,18 @@ namespace ERD.Build
             }
         }
 
+        private string ForeignKeyConstraintName
+        {
+            get
+            {
+                if (this.SelectedConstraint == null)
+                {
+                    return string.Empty;
+                }
+                return this.SelectedConstraint.ForeignConstraintName;
+            }
+        }
+
         private string ColumnName
         {
             get
@@ -777,7 +815,7 @@ namespace ERD.Build
                 return DataTypesConverter.GetStringDataType(this.SelectedColumn, this.LanguageOption);
             }
         }
-    
+
         private string SqlDataType
         {
             get

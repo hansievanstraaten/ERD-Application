@@ -175,64 +175,65 @@ namespace ERD.Viewer.Tools
                     }).ToArray());
 
             // New code
-            foreach (KeyValuePair<string, ColumnRelationMapModel[]> item in foreignKeys)
-            {
-                List<string> keyNames = item.Value.Select(m => m.ForeignConstraintName)
-                    .Distinct()
-                    .ToList();
-
-                foreach (string keyName in keyNames)
-                {
-                    List<ColumnRelationMapModel> columns = item.Value
-                        .Where(column => column.ForeignConstraintName == keyName)
-                        .ToList();
-
-                    bool isSelected = this.Table.Columns.Any(column => column.SelectedRelationKeys.Contains(keyName));
-
-                    DatabaseRelation relation = new DatabaseRelation
-                    {
-                        RelationshipName = Guid.NewGuid().ToString().Replace('-', '_'),
-                        ChildTable = this.Table.TableName,
-                        ParentTable = item.Key,
-                        Columns = columns,
-                        RelationType = columns[0].RelationTypes,
-                        IsSelected = isSelected
-                    };
-
-                    relation.DatabaseRelationSelectedChanged += this.DatabaseRelationSelected_Changed;
-
-                    string dictionaryKey = $"{item.Key}||{this.Table.TableName}||{keyName}";
-                    this.ColumnRelationModel.Add(dictionaryKey, relation);
-                }
-            }
-
-            // Working Code
+            // This is to be implemented at a later stage. The current code is working and will be used for now.
             //foreach (KeyValuePair<string, ColumnRelationMapModel[]> item in foreignKeys)
             //{
             //    List<string> keyNames = item.Value.Select(m => m.ForeignConstraintName)
             //        .Distinct()
             //        .ToList();
 
-            //    List<ColumnObjectModel> selectedColumns = this.Table.Columns
-            //        .Where(s => s.SelectedRelationKeys.Any(c => keyNames.Contains(c)))
-            //        .ToList();
-
-            //    DatabaseRelation relation = new DatabaseRelation
+            //    foreach (string keyName in keyNames)
             //    {
-            //        RelationshipName = Guid.NewGuid().ToString().Replace('-', '_'),
-            //        ChildTable = this.Table.TableName,
-            //        ParentTable = item.Key,
-            //        Columns = new List<ColumnRelationMapModel>(item.Value),
-            //        RelationType = item.Value[0].RelationTypes,
-            //        IsSelected = selectedColumns.Count > 0
-            //    };
+            //        List<ColumnRelationMapModel> columns = item.Value
+            //            .Where(column => column.ForeignConstraintName == keyName)
+            //            .ToList();
 
-            //    relation.DatabaseRelationSelectedChanged += this.DatabaseRelationSelected_Changed;
+            //        bool isSelected = this.Table.Columns.Any(column => column.SelectedRelationKeys.Contains(keyName));
 
-            //    string dictionaryKey = $"{item.Key}||{this.Table.TableName}";
+            //        DatabaseRelation relation = new DatabaseRelation
+            //        {
+            //            RelationshipName = Guid.NewGuid().ToString().Replace('-', '_'),
+            //            ChildTable = this.Table.TableName,
+            //            ParentTable = item.Key,
+            //            Columns = columns,
+            //            RelationType = columns[0].RelationTypes,
+            //            IsSelected = isSelected
+            //        };
 
-            //    this.ColumnRelationModel.Add(dictionaryKey, relation);
+            //        relation.DatabaseRelationSelectedChanged += this.DatabaseRelationSelected_Changed;
+
+            //        string dictionaryKey = $"{item.Key}||{this.Table.TableName}||{keyName}";
+            //        this.ColumnRelationModel.Add(dictionaryKey, relation);
+            //    }
             //}
+
+            // Working Code
+            foreach (KeyValuePair<string, ColumnRelationMapModel[]> item in foreignKeys)
+            {
+                List<string> keyNames = item.Value.Select(m => m.ForeignConstraintName)
+                    .Distinct()
+                    .ToList();
+
+                List<ColumnObjectModel> selectedColumns = this.Table.Columns
+                    .Where(s => s.SelectedRelationKeys.Any(c => keyNames.Contains(c)))
+                    .ToList();
+
+                DatabaseRelation relation = new DatabaseRelation
+                {
+                    RelationshipName = Guid.NewGuid().ToString().Replace('-', '_'),
+                    ChildTable = this.Table.TableName,
+                    ParentTable = item.Key,
+                    Columns = new List<ColumnRelationMapModel>(item.Value),
+                    RelationType = item.Value[0].RelationTypes,
+                    IsSelected = selectedColumns.Count > 0
+                };
+
+                relation.DatabaseRelationSelectedChanged += this.DatabaseRelationSelected_Changed;
+
+                string dictionaryKey = $"{item.Key}||{this.Table.TableName}";
+
+                this.ColumnRelationModel.Add(dictionaryKey, relation);
+            }
         }
 
         public double AnchorHeight

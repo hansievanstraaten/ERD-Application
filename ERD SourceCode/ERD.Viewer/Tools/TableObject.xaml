@@ -35,10 +35,18 @@
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="{x:Type TextBlock}">
                             <Setter Property="Foreground" Value="Black"/>
+                            <Setter Property="FontWeight" Value="Normal"/>
 
                             <Style.Triggers>
+                                <!-- IsIndexed -->
                                 <DataTrigger Binding="{Binding IsIndexed}" Value="True">
                                     <Setter Property="Foreground" Value="Firebrick"/>
+                                </DataTrigger>
+
+                                <!-- IsRelationSelected (takes priority) -->
+                                <DataTrigger Binding="{Binding IsRelationSelected}" Value="True">
+                                    <Setter Property="Foreground" Value="Red"/>
+                                    <Setter Property="FontWeight" Value="Bold"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -49,10 +57,18 @@
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="{x:Type TextBlock}">
                             <Setter Property="Foreground" Value="Black"/>
+                            <Setter Property="FontWeight" Value="Normal"/>
 
                             <Style.Triggers>
+                                <!-- IsIndexed -->
                                 <DataTrigger Binding="{Binding IsIndexed}" Value="True">
                                     <Setter Property="Foreground" Value="Firebrick"/>
+                                </DataTrigger>
+
+                                <!-- IsRelationSelected (takes priority) -->
+                                <DataTrigger Binding="{Binding IsRelationSelected}" Value="True">
+                                    <Setter Property="Foreground" Value="Red"/>
+                                    <Setter Property="FontWeight" Value="Bold"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>

@@ -1,6 +1,7 @@
 ﻿using ERD.DatabaseScripts.Engineering;
 using ERD.Models;
 using GeneralExtensions;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Threading;
@@ -14,9 +15,9 @@ namespace ERD.DatabaseScripts.Compare
 
         private ReverseEngineer reverse;
 
-        private List<TableModel> canvasTables;
+        private Dictionary<string, TableModel> canvasTables;
 
-        private List<TableModel> databaseTables;
+        private Dictionary<string, TableModel> databaseTables;
 
         private List<CompareResultModel> result = new List<CompareResultModel>();
 
@@ -27,11 +28,13 @@ namespace ERD.DatabaseScripts.Compare
 
         public List<CompareResultModel> RunComparison(List<TableModel> tablesList)
         {
-            this.canvasTables = tablesList;
+            this.canvasTables = tablesList
+                .ToDictionary(d => $"{d.SchemaName.ToLower()}.{d.TableName.ToLower()}", StringComparer.OrdinalIgnoreCase);
 
             this.reverse = new ReverseEngineer(this.dispatcher);
 
-            this.databaseTables = reverse.GetTables();
+            this.databaseTables = reverse.GetTables()
+                .ToDictionary(d => $"{d.SchemaName.ToLower()}.{d.TableName.ToLower()}", StringComparer.OrdinalIgnoreCase);
 
             this.CheckTables();
 
@@ -44,16 +47,16 @@ namespace ERD.DatabaseScripts.Compare
 
         private void CheckTables()
         {
-            foreach (TableModel fromDatabase in this.databaseTables)
+            foreach (KeyValuePair<string, TableModel> fromDatabase in this.databaseTables)
             {
-                EventParser.ParseMessage(this, dispatcher, fromDatabase.TableName, $"Compare Table {fromDatabase.TableName} from Database to ERD");
+                EventParser.ParseMessage(this, dispatcher, fromDatabase.Value.TableName, $"Compare Table {fromDatabase.Value.TableName} from Database to ERD");
 
-                if (!this.canvasTables.Any(ct => ct.TableName.ToUpper() == fromDatabase.TableName.ToUpper()))
+                if (!this.canvasTables.ContainsKey(fromDatabase.Key))
                 {
                     this.result.Add(new CompareResultModel
                     {
-                        TableObject = fromDatabase,
-                        ObjectName = fromDatabase.TableName,
+                        TableObject = fromDatabase.Value,
+                        ObjectName = fromDatabase.Value.TableName,
                         Message = "Table exist in Database but not on ERD Model.",
                         ObjectType = ObjectTypeEnum.Table,
                         ObjectAction = ObjectActionEnum.DropFromDatabase
@@ -61,16 +64,16 @@ namespace ERD.DatabaseScripts.Compare
                 }
             }
 
-            foreach (TableModel fromCanvas in this.canvasTables)
+            foreach (KeyValuePair<string, TableModel> fromCanvas in this.canvasTables)
             {
-                EventParser.ParseMessage(this, dispatcher, fromCanvas.TableName, $"Compare Table {fromCanvas.TableName} from ERD to Database");
+                EventParser.ParseMessage(this, dispatcher, fromCanvas.Value.TableName, $"Compare Table {fromCanvas.Value.TableName} from ERD to Database");
 
-                if (!this.databaseTables.Any(ct => ct.TableName.ToUpper() == fromCanvas.TableName.ToUpper()))
+                if (!this.databaseTables.ContainsKey(fromCanvas.Key))
                 {
                     this.result.Add(new CompareResultModel
                     {
-                        TableObject = fromCanvas,
-                        ObjectName = fromCanvas.TableName,
+                        TableObject = fromCanvas.Value,
+                        ObjectName = fromCanvas.Value.TableName,
                         Message = "Table exists on ERD Model but not in Database.",
                         ObjectType = ObjectTypeEnum.Table,
                         ObjectAction = ObjectActionEnum.CreateInDatabase
@@ -81,22 +84,22 @@ namespace ERD.DatabaseScripts.Compare
 
         private void CheckColumns()
         {
-            string[] databaseTableNames = this.databaseTables.Select(tn => tn.TableName).ToArray();
+            string[] databaseTableNames = this.databaseTables.Select(tn => tn.Value.TableName).ToArray();
 
-            string[] erdTableNames = this.canvasTables.Select(tn => tn.TableName).ToArray();
+            string[] erdTableNames = this.canvasTables.Select(tn => tn.Value.TableName).ToArray();
 
             Dictionary<string, List<ColumnObjectModel>> fromDatabaseList = this.reverse.GetInTableColumns(databaseTableNames);
 
             Dictionary<string, List<ColumnObjectModel>> fromErdList = this.reverse.GetInTableColumns(erdTableNames);
 
-            foreach (TableModel fromDatabase in this.databaseTables)
+            foreach (KeyValuePair<string, TableModel> fromDatabase in this.databaseTables)
             {
-                EventParser.ParseMessage(this, dispatcher, "Getting Columns", fromDatabase.TableName);
+                EventParser.ParseMessage(this, dispatcher, "Getting Columns", fromDatabase.Value.TableName);
 
-                fromDatabase.Columns = fromDatabaseList[fromDatabase.TableName].ToArray();
-                //this.reverse.GetTableColumns(fromDatabase.TableName).ToArray();
-
-                TableModel fromCanvas = this.canvasTables.FirstOrDefault(tn => tn.TableName.ToUpper() == fromDatabase.TableName.ToUpper());
+                fromDatabase.Value.Columns = fromDatabaseList[fromDatabase.Value.TableName].ToArray();
+                
+                TableModel? fromCanvas = this.canvasTables.ContainsKey(fromDatabase.Key) ?
+                    this.canvasTables[fromDatabase.Key] : null;
 
                 if (fromCanvas == null ||
                     fromCanvas.ErdSegmentModelName.IsNullEmptyOrWhiteSpace())
@@ -109,21 +112,21 @@ namespace ERD.DatabaseScripts.Compare
                 {
                     // The table is not on A Canvas, but was read on startup
                     // We need the columns though
-                    fromCanvas.Columns = fromErdList[fromDatabase.TableName].ToArray();
+                    fromCanvas.Columns = fromErdList[fromDatabase.Value.TableName].ToArray();
                     //this.reverse.GetTableColumns(fromDatabase.TableName).ToArray();
                 }
 
                 #region COMPARE DATABASE COLUMNS TO MODEL
 
-                foreach (ColumnObjectModel databaseColumn in fromDatabase.Columns)
+                foreach (ColumnObjectModel databaseColumn in fromDatabase.Value.Columns)
                 {
-                    ColumnObjectModel canvasColummn = fromCanvas.Columns.FirstOrDefault(dc => dc.ColumnName.ToUpper() == databaseColumn.ColumnName.ToUpper());
+                    ColumnObjectModel canvasColummn = fromCanvas.Columns.FirstOrDefault(dc => dc.ColumnName.Equals(databaseColumn.ColumnName, StringComparison.OrdinalIgnoreCase));
 
                     if (canvasColummn == null)
                     {
                         this.result.Add(new CompareResultModel
                         {
-                            TableObject = fromDatabase,
+                            TableObject = fromDatabase.Value,
                             ObjectName = databaseColumn.ColumnName,
                             Message = "Column Exist in Database but not on ERD Model.",
                             ObjectType = ObjectTypeEnum.Column,
@@ -163,7 +166,7 @@ namespace ERD.DatabaseScripts.Compare
 
                 foreach (ColumnObjectModel canvasColumn in fromCanvas.Columns)
                 {
-                    ColumnObjectModel databaseColummn = fromDatabase.Columns.FirstOrDefault(dc => dc.ColumnName.ToUpper() == canvasColumn.ColumnName.ToUpper());
+                    ColumnObjectModel databaseColummn = fromDatabase.Value.Columns.FirstOrDefault(dc => dc.ColumnName.Equals(canvasColumn.ColumnName, StringComparison.OrdinalIgnoreCase));
 
                     if (databaseColummn == null)
                     {
@@ -184,11 +187,11 @@ namespace ERD.DatabaseScripts.Compare
 
         private void CheckRelations()
         {
-            foreach (TableModel fromDatabase in this.databaseTables.Where(fk => fk.Columns.Any(col => col.IsForeignkey)))
+            foreach (KeyValuePair<string, TableModel> fromDatabase in this.databaseTables.Where(fk => fk.Value.Columns.Any(col => col.IsForeignkey)))
             {
-                EventParser.ParseMessage(this, dispatcher, fromDatabase.TableName, $"Compare Table {fromDatabase.TableName} Foreign Constraints");
+                EventParser.ParseMessage(this, dispatcher, fromDatabase.Value.TableName, $"Compare Table {fromDatabase.Value.TableName} Foreign Constraints");
 
-                Dictionary<string, List<ForeignKeyObjectModel>> databaseForeignkeyStructure = fromDatabase.Columns
+                Dictionary<string, List<ForeignKeyObjectModel>> databaseForeignkeyStructure = fromDatabase.Value.Columns
                   .Where(dk => dk.IsForeignkey)
                   .SelectMany(col => col.ForeignKeys)
                   .Where(g => g.IsVertualRelation == false)
@@ -197,8 +200,8 @@ namespace ERD.DatabaseScripts.Compare
 
                 foreach (KeyValuePair<string, List<ForeignKeyObjectModel>> keyPair in databaseForeignkeyStructure)
                 {
-                    TableModel canvasKeyTable = this.canvasTables
-                      .FirstOrDefault(ck => ck.TableName.ToUpper() == fromDatabase.TableName.ToUpper());
+                    TableModel? canvasKeyTable = this.canvasTables.ContainsKey(fromDatabase.Key) ?
+                        this.canvasTables[fromDatabase.Key] : null;
 
                     if (canvasKeyTable == null)
                     { // This was handled in the Table Comparison
@@ -207,18 +210,18 @@ namespace ERD.DatabaseScripts.Compare
 
                     foreach (ForeignKeyObjectModel databaseColumn in keyPair.Value)
                     {
-                        ColumnObjectModel canvasColumn = canvasKeyTable.Columns.FirstOrDefault(cc => cc.ColumnName.ToUpper() == databaseColumn.LocalColumnName.ToUpper());
+                        ColumnObjectModel canvasColumn = canvasKeyTable.Columns.FirstOrDefault(cc => cc.ColumnName.Equals(databaseColumn.LocalColumnName, StringComparison.OrdinalIgnoreCase));
 
                         if (canvasColumn == null)
                         { // This was handled in the Column Comparison
                             continue;
                         }
 
-                        if (canvasColumn.ForeignKeys.Any(ck => ck.ForeignKeyColumn.ToUpper() == databaseColumn.ForeignKeyColumn.ToUpper()) == false)
+                        if (canvasColumn.ForeignKeys.Any(ck => ck.ForeignKeyColumn.Equals(databaseColumn.ForeignKeyColumn, StringComparison.OrdinalIgnoreCase)) == false)
                         {
                             this.result.Add(new CompareResultModel
                             {
-                                TableObject = fromDatabase,
+                                TableObject = fromDatabase.Value,
                                 ObjectName = databaseColumn.ForeignConstraintName,
                                 Message = $"Foreign Key Constraint Exist in Database Model but not on ERD Model. ({databaseColumn.LocalColumnName})",
                                 ObjectType = ObjectTypeEnum.ForeignKeyConstraint,
@@ -229,11 +232,11 @@ namespace ERD.DatabaseScripts.Compare
                 }
             }
 
-            foreach (TableModel fromCanvas in this.canvasTables.Where(fk => fk.Columns.Any(col => col.IsForeignkey)))
+            foreach (KeyValuePair<string, TableModel> fromCanvas in this.canvasTables.Where(fk => fk.Value.Columns.Any(col => col.IsForeignkey)))
             {
-                EventParser.ParseMessage(this, dispatcher, fromCanvas.TableName, $"Compare Table {fromCanvas.TableName} Foreign Constraints");
+                EventParser.ParseMessage(this, dispatcher, fromCanvas.Value.TableName, $"Compare Table {fromCanvas.Value.TableName} Foreign Constraints");
 
-                Dictionary<string, List<ForeignKeyObjectModel>> canvasForeignkeyStructure = fromCanvas.Columns
+                Dictionary<string, List<ForeignKeyObjectModel>> canvasForeignkeyStructure = fromCanvas.Value.Columns
                   .Where(dk => dk.IsForeignkey)
                   .SelectMany(col => col.ForeignKeys)
                   .Where(g => g.IsVertualRelation == false)
@@ -242,8 +245,8 @@ namespace ERD.DatabaseScripts.Compare
 
                 foreach (KeyValuePair<string, List<ForeignKeyObjectModel>> keyPair in canvasForeignkeyStructure)
                 {
-                    TableModel canvasKeyTable = this.databaseTables
-                      .FirstOrDefault(ck => ck.TableName.ToUpper() == fromCanvas.TableName.ToUpper());
+                    TableModel canvasKeyTable = this.databaseTables.ContainsKey(fromCanvas.Key) ?
+                        this.databaseTables[fromCanvas.Key] : null;
 
                     if (canvasKeyTable == null)
                     { // This was handled in the Table Comparison
@@ -252,18 +255,18 @@ namespace ERD.DatabaseScripts.Compare
 
                     foreach (ForeignKeyObjectModel databaseColumn in keyPair.Value)
                     {
-                        ColumnObjectModel canvasColumn = canvasKeyTable.Columns.FirstOrDefault(cc => cc.ColumnName.ToUpper() == databaseColumn.LocalColumnName.ToUpper());
+                        ColumnObjectModel canvasColumn = canvasKeyTable.Columns.FirstOrDefault(cc => cc.ColumnName.Equals(databaseColumn.LocalColumnName, StringComparison.OrdinalIgnoreCase));
 
                         if (canvasColumn == null)
                         { // This was handled in the Column Comparison
                             continue;
                         }
 
-                        if (canvasColumn.ForeignKeys.Any(ck => ck.ForeignKeyColumn.ToUpper() == databaseColumn.ForeignKeyColumn.ToUpper()) == false)
+                        if (canvasColumn.ForeignKeys.Any(ck => ck.ForeignKeyColumn.Equals(databaseColumn.ForeignKeyColumn, StringComparison.OrdinalIgnoreCase)) == false)
                         {
                             this.result.Add(new CompareResultModel
                             {
-                                TableObject = fromCanvas,
+                                TableObject = fromCanvas.Value,
                                 ObjectName = databaseColumn.ForeignConstraintName,
                                 Message = $"Foreign Key Constraint Exist on ERD Model but not in Database. ({databaseColumn.LocalColumnName})",
                                 ObjectType = ObjectTypeEnum.ForeignKeyConstraint,

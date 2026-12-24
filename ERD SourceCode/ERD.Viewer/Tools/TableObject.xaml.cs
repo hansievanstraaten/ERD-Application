@@ -33,6 +33,7 @@ using // TODO MenuItem is no longer supported. Use ToolStripMenuItem instead. Fo
 MenuItem = System.Windows.Controls.MenuItem;
 using MessageBox = System.Windows.MessageBox;
 using MouseEventArgs = System.Windows.Input.MouseEventArgs;
+using System.Windows.Media;
 
 namespace ERD.Viewer.Tools
 {
@@ -71,7 +72,7 @@ namespace ERD.Viewer.Tools
 
         public TableObject(TableModel table)
         {
-            InitializeComponent();
+            this.InitializeComponent();
 
             this.InitializeColumnsContextMenu();
 
@@ -175,26 +176,73 @@ namespace ERD.Viewer.Tools
 
             foreach (KeyValuePair<string, ColumnRelationMapModel[]> item in foreignKeys)
             {
+
+                List<string> keyNames = item.Value.Select(m => m.ForeignConstraintName)
+                    .Distinct()
+                    .ToList();
+
+                if (keyNames.Count > 1)
+                {
+
+                }
+
+                List<ColumnObjectModel> selectedColumns = this.Table.Columns
+                    .Where(s => s.SelectedRelationKeys.Contains(keyNames[0]))
+                    .ToList();
+
                 DatabaseRelation relation = new DatabaseRelation
                 {
                     RelationshipName = Guid.NewGuid().ToString().Replace('-', '_'),
                     ChildTable = this.Table.TableName,
                     ParentTable = item.Key,
                     Columns = new List<ColumnRelationMapModel>(item.Value),
-                    RelationType = item.Value[0].RelationTypes
+                    RelationType = item.Value[0].RelationTypes,
+                    IsSelected = selectedColumns.Count > 0
                 };
+
+                relation.DatabaseRelationSelectedChanged += this.DatabaseRelationSelected_Changed;
 
                 string dictionaryKey = $"{item.Key}||{this.Table.TableName}";
 
                 this.ColumnRelationModel.Add(dictionaryKey, relation);
             }
         }
-        
+
         public double AnchorHeight
         {
             get
             {
                 return this.uxTableDataGrid.ActualHeight + this.uxTableName.ActualHeight;
+            }
+        }
+        
+        private void DatabaseRelationSelected_Changed(DatabaseRelation sender, Brush lineColourBrush, bool isSelected)
+        {
+            try
+            {
+                foreach(ColumnRelationMapModel column in sender.Columns)
+                {
+                    ColumnObjectModel columnA = Integrity.GetObjectModel(sender.ParentTable, column.ParentColumn);
+                    ColumnObjectModel columnB = Integrity.GetObjectModel(sender.ChildTable, column.ChildColumn);
+                    if (columnA != null)
+                    {
+                        if (isSelected)
+                            columnA.SetRelation(column.ForeignConstraintName);
+                        else
+                            columnA.UnsetRelation(column.ForeignConstraintName);
+                    }
+                    if (columnB != null)
+                    {
+                        if (isSelected)
+                            columnB.SetRelation(column.ForeignConstraintName);
+                        else
+                            columnB.UnsetRelation(column.ForeignConstraintName);
+                    }
+                }
+            }
+            catch (Exception err)
+            {
+                MessageBox.Show(err.GetFullExceptionMessage());
             }
         }
 
@@ -450,11 +498,6 @@ namespace ERD.Viewer.Tools
                 MessageBox.Show(err.Message);
             }
         }
-
-        //private void SetupModel_Browse(object sender, string buttonKey)
-        //{
-        //    EventParser.ParseMessage(sender, new ParseMessageEventArguments {Title = "SetupModel_Browse", Arguments = new object[] {buttonKey}});
-        //}
 
         private void TableName_RightButtonUp(object sender, MouseButtonEventArgs e)
         {

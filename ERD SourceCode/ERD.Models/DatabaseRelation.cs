@@ -14,7 +14,13 @@ namespace ERD.Models
     public class DatabaseRelation : IDisposable
     {
         public delegate void DatabaseRelationDeleteEvent(DatabaseRelation sender);
+
+        public delegate void DatabaseRelationSelectedChangedEvent(DatabaseRelation sender, Brush lineColourBrush, bool isSelected);
+
         public event DatabaseRelationDeleteEvent DatabaseRelationDelete;
+
+        public event DatabaseRelationSelectedChangedEvent DatabaseRelationSelectedChanged;
+
         private Path[] linePath;
         private bool isSelected;
 
@@ -38,6 +44,23 @@ namespace ERD.Models
         public RelationTypesEnum RelationType { get; set; }
 
         public bool IsChildOptional { get; set; }
+
+        public bool IsSelected
+        {
+            get
+            {
+                return this.isSelected;
+            }
+            set
+            {
+                this.isSelected = value;
+                if (this.LinePath != null)
+                {
+                    this.LinePath[0].Stroke = this.isSelected ? Brushes.Red : this.LineColourBrush;
+                    this.LinePath[1].Stroke = Brushes.Transparent;
+                }
+            }
+        }
 
         public Brush LineColourBrush
         {
@@ -203,7 +226,6 @@ namespace ERD.Models
             this.Columns.Clear();
         }
 
-
         private void Mouse_Enter(object sender, MouseEventArgs e)
         {
             this.linePath[0].Stroke = Brushes.Orange;
@@ -218,18 +240,21 @@ namespace ERD.Models
 
         private void Line_Clicked(object sender, MouseButtonEventArgs e)
         {
-            if (this.isSelected)
-            {
-                this.isSelected = false;
-                this.LinePath[0].Stroke = this.LineColourBrush;
-                this.LinePath[1].Stroke = Brushes.Transparent;
-            }
-            else
-            {
-                this.isSelected = true;
-                this.LinePath[0].Stroke = Brushes.Red;
-                this.LinePath[1].Stroke = Brushes.Transparent;
-            }
+            //if (this.isSelected)
+            //{
+            //    this.isSelected = false;
+            //    this.LinePath[0].Stroke = this.LineColourBrush;
+            //    this.LinePath[1].Stroke = Brushes.Transparent;
+            //}
+            //else
+            //{
+            //    this.isSelected = true;
+            //    this.LinePath[0].Stroke = Brushes.Red;
+            //    this.LinePath[1].Stroke = Brushes.Transparent;
+            //}
+            this.IsSelected = !this.IsSelected;
+
+            this.DatabaseRelationSelectedChanged?.Invoke(this, this.LinePath[0].Stroke, this.isSelected);
         }
 
         private void LineEdit_Cliked(object sender, RoutedEventArgs e)

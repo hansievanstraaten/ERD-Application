@@ -1,4 +1,5 @@
 ﻿using GeneralExtensions;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -12,16 +13,15 @@ namespace ERD.Models
     [ModelName("Data Column")]
     public class ColumnObjectModel : ModelBase
     {
-        //private string foreignKeyTable;
-        //private string foreignKeyColumn;
-        //private string foreignConstraintName;
-
+        private List<string> selectedRelationKeys = new List<string>();
         private bool inPrimaryKey;
         private bool allowNulls = true;
         private bool isForeignkey;
         private bool isIdentity;
         private bool isDeleted;
         private bool isIndexed;
+
+        private bool isRelationSelected;
         private int maxLength;
         private int precision;
         private int scale;
@@ -32,7 +32,6 @@ namespace ERD.Models
         private string friendlyName;
         private string indexName;
         private SqlDbType? sqlDataType;
-
 
         [FieldInformation("In Primary Key", Sort = 3)]
         public bool InPrimaryKey
@@ -122,10 +121,21 @@ namespace ERD.Models
 
             set
             {
-                //this.isIndexed = value;
-
                 base.OnPropertyChanged("IsIndexed", ref this.isIndexed, value);
             }
+        }
+
+        public bool IsRelationSelected
+        {
+            get
+            {
+                return this.selectedRelationKeys.Count > 0; // this.isRelationSelected;
+            }
+
+            //set
+            //{
+            //    base.OnPropertyChanged("IsRelationSelected", ref this.isRelationSelected, value);
+            //}
         }
 
         public int MaxLength
@@ -348,6 +358,19 @@ namespace ERD.Models
             }
         }
 
+        public IReadOnlyList<string> SelectedRelationKeys
+        {
+            get
+            {
+                return this.selectedRelationKeys;
+            }
+
+            set
+            {
+                this.selectedRelationKeys = value?.ToList() ?? new List<string>();
+            }
+        }
+
         public DataItemModel[] DataTypesValues
         {
             get
@@ -419,5 +442,25 @@ namespace ERD.Models
         }
 
         public List<ForeignKeyObjectModel> ForeignKeys { get; set; } = new List<ForeignKeyObjectModel>();
+
+        public void SetRelation(string relationshipName)
+        {
+            if (!this.selectedRelationKeys.Contains(relationshipName))
+            {
+                this.selectedRelationKeys.Add(relationshipName);
+            }
+
+            base.OnPropertyChanged("IsRelationSelected", ref this.isRelationSelected, true);            
+        }
+
+        public void UnsetRelation(string relationshipName)
+        {
+            if (this.selectedRelationKeys.Contains(relationshipName))
+            {
+                this.selectedRelationKeys.Remove(relationshipName);
+            }
+
+            base.OnPropertyChanged("IsRelationSelected", ref this.isRelationSelected, this.selectedRelationKeys.Count > 0);
+        }
     }
 }

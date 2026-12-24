@@ -1,0 +1,7 @@
+Release notes: 2.2.0.10
+*********************
+- Highlight columns when relation line is selected
+
+Minor bugs and fixes:
+*********************:
+- Correct bug on comparison where the schema name was not taken into consideration for comparisons

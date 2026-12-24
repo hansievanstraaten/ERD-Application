@@ -38,7 +38,6 @@ namespace ERD.Viewer.Tools
       this.Background = null;
     }
 
-
     protected override void OnMouseMove(MouseEventArgs e)
     {
       base.OnMouseMove(e);

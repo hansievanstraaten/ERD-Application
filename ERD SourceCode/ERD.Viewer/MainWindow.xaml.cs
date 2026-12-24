@@ -1540,7 +1540,8 @@ namespace ERD.Viewer
                     tablesList.AddRange(canvas.SegmentTables);
                 }
 
-                foreach (TableMenuItem menuItem in this.uxTableStack.FindVisualControls(typeof(TableMenuItem)).Where(t => !((TableMenuItem)t).TableModelObject.IsDeleted))
+                foreach (TableMenuItem menuItem in this.uxTableStack.FindVisualControls(typeof(TableMenuItem)).Where(t => !((TableMenuItem)t).TableModelObject.IsDeleted
+                                                                                                                       && string.IsNullOrEmpty(((TableMenuItem)t).ErdCanvas)))
                 {
                     if (!tablesList.Any(ta => ta.TableName == menuItem.TableName))
                     {

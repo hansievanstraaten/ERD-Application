@@ -119,14 +119,17 @@ namespace ERD.Viewer.Tools
 
             foreach (KeyValuePair<string, DatabaseRelation> relation in existingRelation)
             {
-                this.DatabaseRelation_Delete(relation.Value);
+                this.RemoveRelationPaths(relation.Value);
+                this.columnRelationModel.Remove(relation.Key);
 
-                if (this.columnRelationModel.ContainsKey(relation.Key))
+                foreach (TableObject linkedTable in tablesArray)
                 {
-                    this.columnRelationModel.Remove(relation.Key);
+                    linkedTable.LinkedRelations.Remove(relation.Key);
                 }
+
+                relation.Value.Dispose();
             }
-            
+
             table.InitializeColumnRemations();
 
             UIElement[] tableControls = this.FindVisualControls(typeof(TableObject));
@@ -136,10 +139,18 @@ namespace ERD.Viewer.Tools
                 relation.Value.DatabaseRelationDelete += this.DatabaseRelation_Delete;
 
                 this.columnRelationModel.Add(relation.Key, relation.Value);
-                
-                this.DrawRelation(table, tableControls, relation);
+
+                TableObject parentTable = tablesArray.FirstOrDefault(t => t.Table.TableName == relation.Value.ParentTable);
+                if (parentTable == null)
+                {
+                    this.DrawStubRelation(table, relation);
+                }
+                else
+                {
+                    this.DrawRelation(parentTable, tableControls, relation);
+                }
             }
-            
+
             this.RedrawTableRelations(table);
         }
 
@@ -355,30 +366,13 @@ namespace ERD.Viewer.Tools
             {
                 TableObject table = (TableObject) sender;
 
-                List<string> exixtingRelations = table.ColumnRelationModel.Keys.ToList();
-
-                table.InitializeColumnRemations();
-
-                foreach (KeyValuePair<string, DatabaseRelation> relationPair in table.ColumnRelationModel)
-                {
-                    if (this.columnRelationModel.ContainsKey(relationPair.Key))
-                    {
-                        continue;
-                    }
-
-                    this.columnRelationModel.Add(relationPair.Key, relationPair.Value);
-                }
-
-                UIElement[] tableControls = this.FindVisualControls(typeof(TableObject));
-
-                string dictionaryKey = table.ColumnRelationModel.Keys.FirstOrDefault(ex => !exixtingRelations.Contains(ex));
-
-                this.DrawRelation(table, tableControls, new KeyValuePair<string, DatabaseRelation>(dictionaryKey, table.ColumnRelationModel[dictionaryKey]));
+                this.RefreshTableRelations(table.Table);
 
                 return true;
             }
-            catch
+            catch (Exception err)
             {
+                MessageBox.Show(err.GetFullExceptionMessage());
                 return false;
             }
         }
@@ -419,9 +413,20 @@ namespace ERD.Viewer.Tools
         {
             try
             {
-                Integrity.RemoveForeighKey(sender);
+                string dictionaryKey = this.columnRelationModel.FirstOrDefault(relation => relation.Value == sender).Key;
 
-                string dictionaryKey = $"{sender.ParentTable}||{sender.ChildTable}";
+                if (dictionaryKey == null)
+                {
+                    throw new InvalidOperationException("The relationship was not found on the canvas.");
+                }
+
+                foreach (ColumnRelationMapModel column in sender.Columns)
+                {
+                    Integrity.GetObjectModel(sender.ParentTable, column.ParentColumn)?.UnsetRelation(column.ForeignConstraintName);
+                    Integrity.GetObjectModel(sender.ChildTable, column.ChildColumn)?.UnsetRelation(column.ForeignConstraintName);
+                }
+
+                Integrity.RemoveForeighKey(sender);
 
                 UIElement tableControl = this.FindVisualControls(typeof(TableObject)).FirstOrDefault(t => ((TableObject) t).Table.TableName == sender.ChildTable);
 
@@ -445,10 +450,7 @@ namespace ERD.Viewer.Tools
                     childTable.LinkedRelations.Remove(dictionaryKey);
                 }
 
-                foreach (Path relationPath in this.FindVisualControls(typeof(Path)).Where(p => ((Path) p).Name.EndsWith(sender.RelationshipName)))
-                {
-                    this.Children.Remove(relationPath);
-                }
+                this.RemoveRelationPaths(sender);
 
                 this.columnRelationModel.Remove(dictionaryKey);
 
@@ -496,25 +498,14 @@ namespace ERD.Viewer.Tools
                 return;
             }
 
-            relation.DatabaseRelationDelete += this.DatabaseRelation_Delete;
+            TableObject childTable = this.FindVisualControls(typeof(TableObject))
+                .Cast<TableObject>()
+                .FirstOrDefault(table => table.Table.TableName == editor.DatabaseRelation.ChildTable);
 
-            UIElement tableControl = this.FindVisualControls(typeof(TableObject)).FirstOrDefault(t => ((TableObject) t).Table.TableName == editor.DatabaseRelation.ChildTable);
-
-            UIElement parentTableControl = this.FindVisualControls(typeof(TableObject)).FirstOrDefault(t => ((TableObject) t).Table.TableName == editor.DatabaseRelation.ParentTable);
-
-            UIElement[] tableControls = this.FindVisualControls(typeof(TableObject));
-
-            if (tableControl != null)
+            if (childTable != null)
             {
-                TableObject childTable = (TableObject) tableControl;
-
-                string dictionaryKey = $"{editor.DatabaseRelation.ParentTable}||{editor.DatabaseRelation.ChildTable}";
-
-                childTable.ColumnRelationModel.Add(dictionaryKey, editor.DatabaseRelation);
-                
-                this.columnRelationModel.Add(dictionaryKey, editor.DatabaseRelation);
-
-                this.DrawRelation((TableObject) parentTableControl, tableControls, new KeyValuePair<string, DatabaseRelation>(dictionaryKey, editor.DatabaseRelation));
+                this.RefreshTableRelations(childTable.Table);
+                this.CanvasChanged?.Invoke(this, childTable.Table);
             }
         }
 
@@ -543,9 +534,7 @@ namespace ERD.Viewer.Tools
 
             foreach (KeyValuePair<string, DatabaseRelation> relation in changedRelations)
             {
-                string[] tablesUsed = relation.Key.Split(new string[] { "||" }, StringSplitOptions.RemoveEmptyEntries);
-
-                UIElement parentTable = tableControls.FirstOrDefault(to => ((TableObject)to).Table.TableName == tablesUsed[0]);
+                UIElement parentTable = tableControls.FirstOrDefault(to => ((TableObject)to).Table.TableName == relation.Value.ParentTable);
 
                 if (parentTable == null)
                 {
@@ -1051,18 +1040,14 @@ namespace ERD.Viewer.Tools
 
         private void AddRelationsDrawing(TableObject parentTable)
         {
-            string tableStartKey = $"{parentTable.Table.TableName}||";
-
-            string tableEndKey = $"||{parentTable.Table.TableName}";
-
             UIElement[] tableControls = this.FindVisualControls(typeof(TableObject));
 
-            foreach (KeyValuePair<string, DatabaseRelation> relationKeyValue in this.columnRelationModel.Where(k => k.Key.StartsWith(tableStartKey)))
+            foreach (KeyValuePair<string, DatabaseRelation> relationKeyValue in this.columnRelationModel.Where(k => k.Value.ParentTable == parentTable.Table.TableName))
             {
                 this.DrawRelation(parentTable, tableControls, relationKeyValue);
             }
 
-            foreach (KeyValuePair<string, DatabaseRelation> relationKeyValue in this.columnRelationModel.Where(k => k.Key.EndsWith(tableEndKey)))
+            foreach (KeyValuePair<string, DatabaseRelation> relationKeyValue in this.columnRelationModel.Where(k => k.Value.ChildTable == parentTable.Table.TableName && k.Value.ParentTable != parentTable.Table.TableName))
             {
                 UIElement childItem = tableControls.FirstOrDefault(t => (((TableObject) t).Table.TableName == relationKeyValue.Value.ParentTable));
 
@@ -1077,8 +1062,20 @@ namespace ERD.Viewer.Tools
             }
         }
 
+        private void RemoveRelationPaths(DatabaseRelation relation)
+        {
+            foreach (Path path in this.Children.OfType<Path>()
+                .Where(path => path.Name == $"A_{relation.RelationshipName}" || path.Name == $"B_{relation.RelationshipName}")
+                .ToArray())
+            {
+                this.Children.Remove(path);
+            }
+        }
+
         private void DrawStubRelation(TableObject self, KeyValuePair<string, DatabaseRelation> relationKeyValue)
         {
+            this.RemoveRelationPaths(relationKeyValue.Value);
+
             string[] keysIndex = self.ColumnRelationModel.Select(k => k.Key).ToArray();
 
             int xOffset = Array.IndexOf(keysIndex, relationKeyValue.Key) * 5;
@@ -1115,9 +1112,7 @@ namespace ERD.Viewer.Tools
 
             Point parentPoint = parentTable.Location;
 
-            string[] relationTables = relationKeyValue.Key.Split(new string[] {"||"}, StringSplitOptions.RemoveEmptyEntries);
-
-            UIElement childItem = tableControls.FirstOrDefault(t => (((TableObject) t).Table.TableName == relationTables[1]));
+            UIElement childItem = tableControls.FirstOrDefault(t => (((TableObject) t).Table.TableName == relationKeyValue.Value.ChildTable));
 
             if (childItem == null)
             {
@@ -1129,6 +1124,8 @@ namespace ERD.Viewer.Tools
             TableObject childTable = (TableObject) childItem;
 
             Point childPoint = childTable.Location;
+
+            this.RemoveRelationPaths(relationKeyValue.Value);
 
             if (!parentTable.LinkedRelations.Contains(relationKeyValue.Key))
             {
@@ -1206,9 +1203,9 @@ namespace ERD.Viewer.Tools
 
             int childLinkIndex = childTable.LinkedRelations.IndexOf(relationKey);
 
-            string[] tablesArray = relationKey.Split(new string[] {"||"}, StringSplitOptions.RemoveEmptyEntries);
+            DatabaseRelation relation = this.columnRelationModel[relationKey];
 
-            int childKeyLinkCount = childTable.Table.Columns.Where(cc => cc.ForeignKeys.Any(t => t.ForeignKeyTable == tablesArray[0]) && cc.InPrimaryKey).Count();
+            int childKeyLinkCount = childTable.Table.Columns.Count(column => column.InPrimaryKey && relation.Columns.Any(mapped => mapped.ChildColumn == column.ColumnName));
 
             int childKeyCount = childTable.Table.Columns.Where(ck => ck.InPrimaryKey).Count();
 

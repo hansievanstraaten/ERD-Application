@@ -1,6 +1,7 @@
 Release notes: 2.2.0.10
 *********************
 - Highlight columns when relation line is selected
+- Selected table relations (display red on canvas) new saves with the project, thus on loading the project the lines are set to selected
 
 Minor bugs and fixes:
 *********************:

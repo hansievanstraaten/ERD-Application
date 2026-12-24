@@ -146,7 +146,7 @@ namespace ERD.Viewer.Tools
                 this.Table.CanvasLocation = value;
             }
         }
-        
+
         public void StopDrag()
         {
             if (this.TableMove != null)
@@ -174,38 +174,65 @@ namespace ERD.Viewer.Tools
                         RelationTypes = a.IsVertualRelation ? RelationTypesEnum.VirtualRelation : RelationTypesEnum.DatabaseRelation
                     }).ToArray());
 
+            // New code
             foreach (KeyValuePair<string, ColumnRelationMapModel[]> item in foreignKeys)
             {
-
                 List<string> keyNames = item.Value.Select(m => m.ForeignConstraintName)
                     .Distinct()
                     .ToList();
 
-                if (keyNames.Count > 1)
+                foreach (string keyName in keyNames)
                 {
+                    List<ColumnRelationMapModel> columns = item.Value
+                        .Where(column => column.ForeignConstraintName == keyName)
+                        .ToList();
 
+                    bool isSelected = this.Table.Columns.Any(column => column.SelectedRelationKeys.Contains(keyName));
+
+                    DatabaseRelation relation = new DatabaseRelation
+                    {
+                        RelationshipName = Guid.NewGuid().ToString().Replace('-', '_'),
+                        ChildTable = this.Table.TableName,
+                        ParentTable = item.Key,
+                        Columns = columns,
+                        RelationType = columns[0].RelationTypes,
+                        IsSelected = isSelected
+                    };
+
+                    relation.DatabaseRelationSelectedChanged += this.DatabaseRelationSelected_Changed;
+
+                    string dictionaryKey = $"{item.Key}||{this.Table.TableName}||{keyName}";
+                    this.ColumnRelationModel.Add(dictionaryKey, relation);
                 }
-
-                List<ColumnObjectModel> selectedColumns = this.Table.Columns
-                    .Where(s => s.SelectedRelationKeys.Contains(keyNames[0]))
-                    .ToList();
-
-                DatabaseRelation relation = new DatabaseRelation
-                {
-                    RelationshipName = Guid.NewGuid().ToString().Replace('-', '_'),
-                    ChildTable = this.Table.TableName,
-                    ParentTable = item.Key,
-                    Columns = new List<ColumnRelationMapModel>(item.Value),
-                    RelationType = item.Value[0].RelationTypes,
-                    IsSelected = selectedColumns.Count > 0
-                };
-
-                relation.DatabaseRelationSelectedChanged += this.DatabaseRelationSelected_Changed;
-
-                string dictionaryKey = $"{item.Key}||{this.Table.TableName}";
-
-                this.ColumnRelationModel.Add(dictionaryKey, relation);
             }
+
+            // Working Code
+            //foreach (KeyValuePair<string, ColumnRelationMapModel[]> item in foreignKeys)
+            //{
+            //    List<string> keyNames = item.Value.Select(m => m.ForeignConstraintName)
+            //        .Distinct()
+            //        .ToList();
+
+            //    List<ColumnObjectModel> selectedColumns = this.Table.Columns
+            //        .Where(s => s.SelectedRelationKeys.Any(c => keyNames.Contains(c)))
+            //        .ToList();
+
+            //    DatabaseRelation relation = new DatabaseRelation
+            //    {
+            //        RelationshipName = Guid.NewGuid().ToString().Replace('-', '_'),
+            //        ChildTable = this.Table.TableName,
+            //        ParentTable = item.Key,
+            //        Columns = new List<ColumnRelationMapModel>(item.Value),
+            //        RelationType = item.Value[0].RelationTypes,
+            //        IsSelected = selectedColumns.Count > 0
+            //    };
+
+            //    relation.DatabaseRelationSelectedChanged += this.DatabaseRelationSelected_Changed;
+
+            //    string dictionaryKey = $"{item.Key}||{this.Table.TableName}";
+
+            //    this.ColumnRelationModel.Add(dictionaryKey, relation);
+            //}
         }
 
         public double AnchorHeight
@@ -215,12 +242,12 @@ namespace ERD.Viewer.Tools
                 return this.uxTableDataGrid.ActualHeight + this.uxTableName.ActualHeight;
             }
         }
-        
+
         private void DatabaseRelationSelected_Changed(DatabaseRelation sender, Brush lineColourBrush, bool isSelected)
         {
             try
             {
-                foreach(ColumnRelationMapModel column in sender.Columns)
+                foreach (ColumnRelationMapModel column in sender.Columns)
                 {
                     ColumnObjectModel columnA = Integrity.GetObjectModel(sender.ParentTable, column.ParentColumn);
                     ColumnObjectModel columnB = Integrity.GetObjectModel(sender.ChildTable, column.ChildColumn);
@@ -260,7 +287,7 @@ namespace ERD.Viewer.Tools
             {
                 DataObject obj = new DataObject();
 
-                object[] dataValues = new object[] {this.GetType(), this};
+                object[] dataValues = new object[] { this.GetType(), this };
 
                 obj.SetData(DataFormats.Serializable, dataValues);
 
@@ -305,7 +332,7 @@ namespace ERD.Viewer.Tools
 
                 ReverseEngineer reverse = new ReverseEngineer(this.Dispatcher);
 
-                Connections.Instance.SetConnection((MenuItem) sender, false);
+                Connections.Instance.SetConnection((MenuItem)sender, false);
 
                 string column = this.SelectedColumn.ColumnName;
 
@@ -370,7 +397,7 @@ namespace ERD.Viewer.Tools
         {
             try
             {
-                ExportManager export = new ExportManager(this.Table, (MenuItem) sender);
+                ExportManager export = new ExportManager(this.Table, (MenuItem)sender);
 
                 export.Show();
 
@@ -450,7 +477,7 @@ namespace ERD.Viewer.Tools
 
                     if (allowNull != null)
                     {
-                        column.AllowNulls = (bool) allowNull.Item1;
+                        column.AllowNulls = (bool)allowNull.Item1;
                     }
 
                     Tuple<object, object> columnName = column["ColumnName"];
@@ -485,7 +512,7 @@ namespace ERD.Viewer.Tools
 
                     if (inprimaryKey != null)
                     {
-                        column.InPrimaryKey = (bool) inprimaryKey.Item1;
+                        column.InPrimaryKey = (bool)inprimaryKey.Item1;
                     }
 
                     column.HasModelChanged = false;
@@ -533,13 +560,13 @@ namespace ERD.Viewer.Tools
 
             this.uxTableName.ContextMenu = new ContextMenu();
 
-            MenuItem viewData = new MenuItem {Header = "View Data"};
+            MenuItem viewData = new MenuItem { Header = "View Data" };
 
             MenuItem exportData = new MenuItem { Header = "Export Data" };
 
             if (Connections.Instance.AlternativeModels.Count > 0)
             {
-                MenuItem defaultViewItem = new MenuItem {Header = $"{Connections.Instance.DefaultConnectionName} ({Connections.Instance.DefaultDatabaseName})", Tag = Connections.Instance.DefaultConnectionName};
+                MenuItem defaultViewItem = new MenuItem { Header = $"{Connections.Instance.DefaultConnectionName} ({Connections.Instance.DefaultDatabaseName})", Tag = Connections.Instance.DefaultConnectionName };
 
                 defaultViewItem.Click += this.ViewData_Clicked;
 
@@ -554,7 +581,7 @@ namespace ERD.Viewer.Tools
 
                 foreach (KeyValuePair<string, AltDatabaseModel> connection in Connections.Instance.AlternativeModels)
                 {
-                    MenuItem viewItem = new MenuItem {Header = $"{connection.Key} ({connection.Value.DatabaseName})", Tag = connection.Key};
+                    MenuItem viewItem = new MenuItem { Header = $"{connection.Key} ({connection.Value.DatabaseName})", Tag = connection.Key };
 
                     viewItem.Click += this.ViewData_Clicked;
 
@@ -579,7 +606,7 @@ namespace ERD.Viewer.Tools
             #region SCRIPT GENERATION
 
             MenuItem viewCodeScript = new MenuItem { Header = "View Generated Script" };
-            
+
             if (BuildScript.Setup != null)
             {
 
@@ -600,18 +627,18 @@ namespace ERD.Viewer.Tools
             }
 
             #endregion
-                        
+
             MenuItem editHeader = new MenuItem { Header = "Edit Table Header" };
 
-            MenuItem viewDbScript = new MenuItem {Header = "View Database Script"};
+            MenuItem viewDbScript = new MenuItem { Header = "View Database Script" };
 
-            MenuItem undoChanges = new MenuItem {Header = "Undo Changes"};
+            MenuItem undoChanges = new MenuItem { Header = "Undo Changes" };
 
             Separator separator1 = new Separator();
 
-            MenuItem remove = new MenuItem {Header = "Remove from Canvas"};
+            MenuItem remove = new MenuItem { Header = "Remove from Canvas" };
 
-            MenuItem dropTable = new MenuItem {Header = "Drop Table"};
+            MenuItem dropTable = new MenuItem { Header = "Drop Table" };
 
 
             editHeader.Click += this.EditHeader_Cliked;
@@ -653,17 +680,17 @@ namespace ERD.Viewer.Tools
 
             this.uxTableDataGrid.ContextMenu = new ContextMenu();
 
-            MenuItem columnUssage = new MenuItem {Header = "Column Usage"};
+            MenuItem columnUssage = new MenuItem { Header = "Column Usage" };
 
-            MenuItem addColumn = new MenuItem {Header = "Add Column"};
+            MenuItem addColumn = new MenuItem { Header = "Add Column" };
 
-            MenuItem editColumn = new MenuItem {Header = "Edit Column"};
+            MenuItem editColumn = new MenuItem { Header = "Edit Column" };
 
             MenuItem indexColumn = new MenuItem { Header = "Index Column" };
 
             Separator separator2 = new Separator();
 
-            MenuItem deleteColumn = new MenuItem {Header = "Delete Column"};
+            MenuItem deleteColumn = new MenuItem { Header = "Delete Column" };
 
             columnUssage.Click += this.MenuColumnUsage_Clicked;
 
@@ -694,7 +721,7 @@ namespace ERD.Viewer.Tools
             this.uxTableDataGrid.ContextMenu.Items.Add(addColumn);
 
             this.uxTableDataGrid.ContextMenu.Items.Add(editColumn);
-            
+
             this.uxTableDataGrid.ContextMenu.Items.Add(indexColumn);
 
             this.uxTableDataGrid.ContextMenu.Items.Add(separator2);
@@ -708,7 +735,7 @@ namespace ERD.Viewer.Tools
         {
             try
             {
-                ColumnObjectModel column = new ColumnObjectModel {Column_Id = int.MaxValue};
+                ColumnObjectModel column = new ColumnObjectModel { Column_Id = int.MaxValue };
 
                 ColumnsEdit columnEdit = new ColumnsEdit(column, this.Table.TableName);
 
@@ -765,7 +792,7 @@ namespace ERD.Viewer.Tools
                 MessageBox.Show(err.GetFullExceptionMessage());
             }
         }
-    
+
         private void GenerateScriptFile(OptionSetupModel option)
         {
             ErdCanvasModel canvas = EventParser.ParseQuery(this, new ParseQueryEventArguments

@@ -21,7 +21,6 @@ namespace ERD.Models
         private bool isDeleted;
         private bool isIndexed;
 
-        private bool isRelationSelected;
         private int maxLength;
         private int precision;
         private int scale;
@@ -129,13 +128,8 @@ namespace ERD.Models
         {
             get
             {
-                return this.selectedRelationKeys.Count > 0; // this.isRelationSelected;
+                return this.selectedRelationKeys.Count > 0;
             }
-
-            //set
-            //{
-            //    base.OnPropertyChanged("IsRelationSelected", ref this.isRelationSelected, value);
-            //}
         }
 
         public int MaxLength
@@ -367,7 +361,13 @@ namespace ERD.Models
 
             set
             {
+                bool wasSelected = this.IsRelationSelected;
                 this.selectedRelationKeys = value?.ToList() ?? new List<string>();
+
+                if (wasSelected != this.IsRelationSelected)
+                {
+                    base.OnPropertyChanged("IsRelationSelected");
+                }
             }
         }
 
@@ -445,22 +445,27 @@ namespace ERD.Models
 
         public void SetRelation(string relationshipName)
         {
+            bool wasSelected = this.IsRelationSelected;
+
             if (!this.selectedRelationKeys.Contains(relationshipName))
             {
                 this.selectedRelationKeys.Add(relationshipName);
+                this.HasModelChanged = true;
             }
 
-            base.OnPropertyChanged("IsRelationSelected", ref this.isRelationSelected, true);            
+            base.OnPropertyChanged("IsRelationSelected", ref wasSelected, this.IsRelationSelected);
         }
 
         public void UnsetRelation(string relationshipName)
         {
-            if (this.selectedRelationKeys.Contains(relationshipName))
+            bool wasSelected = this.IsRelationSelected;
+
+            if (this.selectedRelationKeys.Remove(relationshipName))
             {
-                this.selectedRelationKeys.Remove(relationshipName);
+                this.HasModelChanged = true;
             }
 
-            base.OnPropertyChanged("IsRelationSelected", ref this.isRelationSelected, this.selectedRelationKeys.Count > 0);
+            base.OnPropertyChanged("IsRelationSelected", ref wasSelected, this.IsRelationSelected);
         }
     }
 }

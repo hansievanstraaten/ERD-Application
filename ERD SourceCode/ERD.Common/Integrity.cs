@@ -136,14 +136,18 @@ namespace ERD.Common
 
             string result = $"FK_{cleanParent}_{cleanChild}_{hashPostFix}";
 
-            if (!Integrity.foreignKeyConstraintNames.Contains(result))
+            HashSet<string> existingNames = new HashSet<string>(Integrity.foreignKeyConstraintNames);
+            existingNames.UnionWith(Integrity.columnObjectModels.Values.SelectMany(column => column.ForeignKeys)
+                .Select(foreignKey => foreignKey.ForeignConstraintName));
+
+            if (!existingNames.Contains(result))
             {
                 return result;
             }
 
             int itemCount = 0;
 
-            while (Integrity.foreignKeyConstraintNames.Contains($"{result}_{itemCount}"))
+            while (existingNames.Contains($"{result}_{itemCount}"))
             {
                 itemCount++;
             }
@@ -517,18 +521,18 @@ namespace ERD.Common
 
                 ColumnObjectModel column = Integrity.columnObjectModels[columnKey];
 
-                string constraintKey = $"{mappedColumn.ChildTable}||{relation.RelationshipName}"; // {column.ForeignConstraintName}";
+                string constraintKey = $"{mappedColumn.ChildTable}||{mappedColumn.ForeignConstraintName}";
 
                 if (relation.RelationType == RelationTypesEnum.DatabaseRelation && !Integrity.DropRelations.Contains(constraintKey))
                 {
                     Integrity.DropRelations.Add(constraintKey);
                 }
 
-                column.ForeignKeys.RemoveAll(fk => fk.ForeignConstraintName == relation.RelationshipName
+                column.ForeignKeys.RemoveAll(fk => fk.ForeignConstraintName == mappedColumn.ForeignConstraintName
                                               && fk.ForeignKeyTable == mappedColumn.ParentTable
                                               && fk.ForeignKeyColumn == mappedColumn.ParentColumn);
 
-                column.IsForeignkey = false;
+                column.IsForeignkey = column.ForeignKeys.Count > 0;
             }
         }
     }
